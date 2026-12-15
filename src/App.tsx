@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import {
   BookMarked,
+  BookOpen,
+  Calculator,
   CalendarClock,
   Flame,
   House,
@@ -26,11 +28,20 @@ import Browse from "./views/Browse";
 import Exam from "./views/Exam";
 import Rules from "./views/Rules";
 import Settings from "./views/Settings";
+import HocSach from "./views/HocSach";
+import LuyenTinh from "./views/LuyenTinh";
+import VuiHost from "./components/vui/VuiHost";
+import LevelChip from "./components/vui/LevelChip";
+import BaiGiangHost from "./components/bai-giang/BaiGiangHost";
+import DongHoNoi from "./components/hoc/DongHoNoi";
+import { ngheDiToi } from "./lib/vui-bus";
+import type { TabDich } from "./lib/vui-bus";
 import type { TopicFocus } from "./views/Review";
 import type { SubjectKey } from "./lib/types";
 
 import { datNgon, t, t2 } from "./lib/chu";
-type Tab = "dashboard" | "review" | "browse" | "exam" | "rules" | "settings";
+/** Giữ khớp với `TabDich` trong lib/vui-bus.ts. */
+type Tab = TabDich;
 
 /**
  * Icon lấy từ bộ Lucide — SVG nét mảnh, cùng một tay vẽ.
@@ -46,7 +57,9 @@ const TABS: Array<{
   label: string;
 }> = [
   { key: "dashboard", icon: House, label: "Hôm nay" },
+  { key: "hocSach", icon: BookOpen, label: "Học sách" },
   { key: "review", icon: Target, label: "Ôn tập" },
+  { key: "luyenTinh", icon: Calculator, label: "Luyện tính" },
   { key: "browse", icon: BookMarked, label: "Danh sách bài" },
   { key: "exam", icon: SquarePen, label: "Thi thử" },
   { key: "rules", icon: Scale, label: "Luật thi" },
@@ -118,6 +131,12 @@ export default function App() {
     if (dich) setTab(dich.key);
   });
 
+  /*
+   * Các phần mới gọi `diToi({ tab, ... })` (lib/vui-bus.ts) để chuyển màn mà
+   * không cần biết App. Màn đích tự nghe cùng sự kiện để mở đúng buổi/mục/dạng.
+   */
+  useEffect(() => ngheDiToi((d) => setTab(d.tab)), [setTab]);
+
   /* --- Nút Quay lại của Android --- */
   useEffect(() => {
     return platform.onBack(() => {
@@ -180,6 +199,8 @@ export default function App() {
         </div>
 
         <div className="header-spacer" />
+
+        <LevelChip data={store.data} />
 
         <div className="header-stat" title={t("Chuỗi ngày liên tiếp đạt mục tiêu")}>
           <Flame className="h-3.5 w-3.5" strokeWidth={2} /> {view.streak.current}
@@ -269,6 +290,9 @@ export default function App() {
             onOpenTopic={goTopic}
           />
         </KeepAlive>
+        <KeepAlive active={tab === "hocSach"} direction={huong}>
+          <HocSach store={store} />
+        </KeepAlive>
         <KeepAlive active={tab === "review"} direction={huong}>
           <Review
             store={store}
@@ -276,6 +300,9 @@ export default function App() {
             focus={reviewFocus}
             onFocusHandled={() => setReviewFocus(null)}
           />
+        </KeepAlive>
+        <KeepAlive active={tab === "luyenTinh"} direction={huong}>
+          <LuyenTinh store={store} />
         </KeepAlive>
         <KeepAlive active={tab === "browse"} direction={huong}>
           <Browse
@@ -299,6 +326,11 @@ export default function App() {
           />
         </KeepAlive>
       </main>
+
+      {/* Bản riêng v7: các lớp phủ dùng chung, gắn một lần. */}
+      <DongHoNoi store={store} />
+      <BaiGiangHost store={store} />
+      <VuiHost store={store} />
 
       {showAbout && <About onClose={() => setShowAbout(false)} />}
 

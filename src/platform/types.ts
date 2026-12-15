@@ -42,6 +42,8 @@ export interface Capabilities {
   cloudSync: boolean;
   /** Mở được đề thi PDF bằng trình đọc của hệ điều hành. */
   deThiPdf: boolean;
+  /** v7: mở được sách PDF ở đúng trang (cửa sổ đọc PDF của app). */
+  sachPdf: boolean;
 }
 
 /** Mã lời nhắc hết giờ. Mỗi màn một mã để huỷ đúng cái của mình. */
@@ -158,6 +160,11 @@ export interface Platform {
   attachDataUrl(file: string): Promise<OpResult & { dataUrl?: string }>;
   attachOpen(file: string): Promise<OpResult>;
   attachDelete(file: string): Promise<OpResult>;
+
+  /* --- v7: sách PDF (xem DenkenBridge.moSach) --- */
+  moSach(thuMuc: string, file: string, trang: number): Promise<OpResult>;
+  kiemSach(thuMuc: string, files: string[]): Promise<Record<string, boolean>>;
+  chonThuMucSach(): Promise<OpResult & { dir?: string }>;
 }
 
 /**

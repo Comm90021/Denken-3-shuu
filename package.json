@@ -23,7 +23,10 @@
     "test:sync": "esbuild scripts/kiem-thu-gop.ts --bundle --platform=node --format=cjs --outfile=dist/kiem-thu-gop.cjs --log-level=error && node dist/kiem-thu-gop.cjs",
     "android:sync": "npm run build:renderer && cap sync android",
     "android:apk": "npm run android:sync && node scripts/build-apk.mjs",
-    "android:khoa-ky": "node scripts/tao-khoa-ky.mjs"
+    "android:khoa-ky": "node scripts/tao-khoa-ky.mjs",
+    "test:phieu": "esbuild scripts/kiem-thu-phieu.ts --bundle --platform=node --format=cjs --outfile=dist/kiem-thu-phieu.cjs --log-level=error && node dist/kiem-thu-phieu.cjs",
+    "ghi-chu": "node scripts/dung-ghi-chu.mjs",
+    "chup": "npm run build:electron && npm run build:renderer && node scripts/chup-man-hinh.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.6.8",
@@ -48,6 +51,8 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@types/archiver": "^5.3.4",
+    "@types/katex": "^0.16.8",
+    "@types/markdown-it": "^14.2.0",
     "@types/react": "^19.2.2",
     "@types/react-dom": "^19.2.2",
     "@vitejs/plugin-react": "^5.0.4",
@@ -56,6 +61,9 @@
     "electron": "^43.3.0",
     "electron-builder": "^26.0.12",
     "esbuild": "^0.25.11",
+    "katex": "^0.19.1",
+    "markdown-it": "^15.1.0",
+    "markdown-it-texmath": "^1.0.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tailwindcss": "^4.3.3",

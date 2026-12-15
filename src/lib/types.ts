@@ -166,6 +166,93 @@ export interface Settings {
    * còn tệ hơn là không có nút này.
    */
   uiLang?: "vi" | "en" | "ja";
+
+  /* ---- v7: học theo sách + vui vẻ (bản riêng, xem docs/TIEN-ICH.md) ---- */
+
+  /**
+   * Thư mục chứa 8 file sách PDF (RIRON_JP.pdf, RIRON_VI.pdf…).
+   * Rỗng/thiếu = dùng thư mục mặc định ghi trong src/data/hoc/hoc.json.
+   */
+  thuMucSach?: string;
+  /** Âm thanh hiệu ứng khi chấm, xong buổi, lên cấp. Thiếu = bật. */
+  amThanh?: boolean;
+  /** Pháo giấy và hoạt hình chúc mừng. Thiếu = bật. */
+  hieuUng?: boolean;
+  /** Số phút ba chặng Học / Làm / Chữa của một buổi. Thiếu = [60, 30, 30]. */
+  phutBuoi?: [number, number, number];
+}
+
+/* ------------------------------------------------------------------ */
+/* v7: dữ liệu người học của phần "học theo sách", "luyện tính", "vui" */
+/* ------------------------------------------------------------------ */
+
+/** Tiến độ một buổi học theo sách. Khoá là mã buổi (BuoiHoc.ma, ví dụ "K01"). */
+export interface BuoiTienDo {
+  /** Ngày đánh dấu xong (YYYY-MM-DD giờ máy); null = chưa xong / đã bỏ đánh dấu. */
+  xong: string | null;
+  /** Chỉ số các câu trong BuoiHoc.cauHoi mà người học đã tự trả lời được. */
+  hieu: number[];
+  /** Tự đánh giá mức hiểu sau buổi: 0 chưa đánh giá, 1 còn mơ hồ, 2 tạm được, 3 chắc. */
+  danhGia: 0 | 1 | 2 | 3;
+  /** Ghi chú tự do của người học cho buổi này. */
+  ghiChu: string;
+  /** Tổng số phút đồng hồ buổi học đã chạy cho buổi này. */
+  phut: number;
+  /** Mốc sửa gần nhất (ISO), dùng để gộp khi đồng bộ: bên mới hơn thắng. */
+  updatedAt: string;
+}
+
+/**
+ * Đếm hoạt động mới trong MỘT ngày (khoá YYYY-MM-DD giờ máy).
+ * Chỉ cộng dồn, không bao giờ trừ — nên gộp hai máy lấy max từng trường.
+ */
+export interface HoatDongNgay {
+  /** Lượt đánh dấu xong buổi học sách. */
+  buoiXong: number;
+  /** Phút đồng hồ buổi học đã chạy. */
+  phutHoc: number;
+  /** Bài luyện tính (phiếu đổi số) đã nộp. */
+  tinhLam: number;
+  /** Bài luyện tính nộp đúng. */
+  tinhDung: number;
+  /** Câu hỏi hiểu vừa đánh dấu "tự trả lời được". */
+  hieu: number;
+  /** Lượt mở bài giảng. */
+  docBai: number;
+  /** Lượt quay vòng "Hôm nay học gì?". */
+  quay: number;
+}
+
+/** Thống kê luyện tính của một dạng phiếu (khoá = Dang.id, ví dụ "KIKAI-1-3.hieu_suat"). */
+export interface LuyenTinhDang {
+  lam: number;
+  dung: number;
+  /** Ngày làm gần nhất YYYY-MM-DD. */
+  lanCuoi: string;
+  /** Chuỗi đúng liên tiếp hiện tại (sai thì về 0). */
+  chuoi: number;
+  /** Chuỗi đúng liên tiếp dài nhất từng đạt. */
+  chuoiMax: number;
+}
+
+/** Một kỳ thi tháng của lớp (học bổng: cần ≥ nguong %). */
+export interface ThiThang {
+  id: string;
+  mon: SubjectKey;
+  /** Phạm vi thi, chữ tự do: "機械 ch1–4". */
+  phamVi: string;
+  /** Ngày đầu khoảng thi (YYYY-MM-DD). */
+  tu: string;
+  /** Ngày cuối khoảng thi; bằng `tu` nếu đã biết chính xác ngày. */
+  den: string;
+  /** Ngưỡng đạt, %. */
+  nguong: number;
+  /** Điểm thật 0–100; null = chưa thi / chưa ghi. */
+  diem: number | null;
+  ghiChu: string;
+  /** Bia mộ: đã xoá. Giữ lại để đồng bộ hai máy không làm kỳ đã xoá sống lại. */
+  daXoa?: boolean;
+  updatedAt: string;
 }
 
 /**
@@ -217,6 +304,15 @@ export interface AppData {
   /** id huy hiệu -> ngày đạt được (YYYY-MM-DD). */
   badges: Record<string, string>;
   examResults: ExamResult[];
+
+  /** v7: tiến độ học theo sách, mã buổi -> tiến độ. */
+  hocSach: Record<string, BuoiTienDo>;
+  /** v7: đếm hoạt động mới theo ngày (YYYY-MM-DD). */
+  hoatDong: Record<string, HoatDongNgay>;
+  /** v7: luyện tính theo dạng phiếu, Dang.id -> thống kê. */
+  luyenTinh: Record<string, LuyenTinhDang>;
+  /** v7: lịch thi tháng của lớp (kể cả bia mộ daXoa). */
+  thiThang: ThiThang[];
 }
 
 /** Kết quả sau một lần nhập từ Excel, để báo lại cho người dùng. */
@@ -289,6 +385,17 @@ export interface DenkenBridge {
   attachOpen(file: string): Promise<OpResult>;
   /** Xoá file khỏi thư mục dữ liệu. */
   attachDelete(file: string): Promise<OpResult>;
+
+  /* ---- v7: sách PDF ---- */
+  /**
+   * Mở `<thuMuc>/<file>` ở trang `trang` (số trang của file PDF, đếm từ 1) trong
+   * cửa sổ đọc PDF của app. `file` chỉ được là tên trơn (không đường dẫn).
+   */
+  moSach(thuMuc: string, file: string, trang: number): Promise<OpResult>;
+  /** File nào trong danh sách có thật trong thư mục: tên -> có/không. */
+  kiemSach(thuMuc: string, files: string[]): Promise<Record<string, boolean>>;
+  /** Hộp thoại chọn thư mục sách. */
+  chonThuMucSach(): Promise<OpResult & { dir?: string }>;
 }
 
 declare global {
