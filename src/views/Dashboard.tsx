@@ -54,6 +54,7 @@ import { Panel, PanelHead } from "../components/ui/panel";
 import { Badge, Button, Dial, Meter, Row } from "../components/ui/primitives";
 
 import { t, t2 } from "../lib/chu";
+import KhoiVui from "../components/vui/KhoiVui";
 /* ------------------------------------------------------------------ */
 /* Màu theo trạng thái — dùng bộ màu hệ thống của macOS, trầm hơn bản cũ */
 /* ------------------------------------------------------------------ */
@@ -246,6 +247,9 @@ export default function Dashboard({
 
   return (
     <div className="container">
+      {/* Khối vui: cấp độ, nhiệm vụ, vòng quay, thi tháng, câu hỏi hiểu (thợ E). */}
+      <KhoiVui store={store} data={data} dueToday={view.dueToday} />
+
       {isFresh && (
         <Panel>
           <div className="text-title font-semibold">

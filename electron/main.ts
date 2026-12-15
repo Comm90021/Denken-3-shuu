@@ -9,6 +9,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import path from "node:path";
 import { promises as fs } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 import * as attachments from "./attachments";
 import { writeWorkbook } from "./export-xlsx";
@@ -39,7 +40,17 @@ const DEV_URL = "http://localhost:5173";
  */
 const DATA_DIR_NAME = "Denken 3-shuu";
 app.setName(DATA_DIR_NAME);
-app.setPath("userData", path.join(app.getPath("appData"), DATA_DIR_NAME));
+// DENKEN_USER_DATA chỉ để kiểm thử/chụp màn hình bằng dữ liệu tạm; bản cài không
+// đặt biến này nên vẫn dùng đúng thư mục cố định ở trên. Phải đặt trước app ready.
+app.setPath(
+  "userData",
+  process.env.DENKEN_USER_DATA
+    ? path.resolve(process.env.DENKEN_USER_DATA)
+    : path.join(app.getPath("appData"), DATA_DIR_NAME),
+);
+
+/** Thư mục ra ảnh chụp từng tab (chỉ khi chạy bằng scripts/chup-man-hinh.mjs). */
+const THU_MUC_CHUP = process.env.DENKEN_CHUP || "";
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -49,7 +60,7 @@ let mainWindow: BrowserWindow | null = null;
 
 function createWindow(): void {
   mainWindow = new BrowserWindow({
-    width: 1320,
+    width: THU_MUC_CHUP ? 1400 : 1320,
     height: 900,
     minWidth: 1000,
     minHeight: 680,
@@ -93,6 +104,140 @@ function createWindow(): void {
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
+
+  if (THU_MUC_CHUP) {
+    mainWindow.webContents.once("did-finish-load", () => {
+      setTimeout(() => void chupTatCaTab(THU_MUC_CHUP), 2000);
+    });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Chụp màn hình từng tab (kiểm thử giao diện)                         */
+/* ------------------------------------------------------------------ */
+
+const cho = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function chupTatCaTab(thuMuc: string): Promise<void> {
+  try {
+    const win = mainWindow;
+    if (!win) return;
+    await fs.mkdir(thuMuc, { recursive: true });
+
+    const nhan = (await win.webContents.executeJavaScript(
+      `Array.from(document.querySelectorAll(".nav-tabs .nav-item")).map((b) => (b.textContent || "").trim())`,
+    )) as string[];
+
+    for (let i = 0; i < nhan.length; i += 1) {
+      await win.webContents.executeJavaScript(
+        `document.querySelectorAll(".nav-tabs .nav-item")[${i}]?.click()`,
+      );
+      await cho(1200);
+      const anh = await win.webContents.capturePage();
+      const ten = (nhan[i] ?? "").replace(/[\\/:*?"<>|\s]+/g, "-").replace(/^-+|-+$/g, "") || "tab";
+      const so = String(i + 1).padStart(2, "0");
+      await fs.writeFile(path.join(thuMuc, `${so}-${ten}.png`), anh.toPNG());
+    }
+
+    // Vài cảnh phải bấm mới thấy: ngăn chi tiết buổi học, trình đọc bài giảng.
+    const canh: [string, string][] = [
+      ["09-ngan-buoi-K01", `window.dispatchEvent(new CustomEvent("denken:di-toi", { detail: { tab: "hocSach", buoi: "K01" } }))`],
+      ["10-bai-giang", `window.dispatchEvent(new CustomEvent("denken:bai-giang", { detail: "KIKAI-4-TH" }))`],
+    ];
+    for (const [ten, js] of canh) {
+      await win.webContents.executeJavaScript(js);
+      await cho(2500);
+      const anh = await win.webContents.capturePage();
+      await fs.writeFile(path.join(thuMuc, `${ten}.png`), anh.toPNG());
+    }
+  } catch (error) {
+    console.error("Chụp màn hình lỗi:", error);
+  } finally {
+    app.quit();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Cửa sổ đọc sách PDF                                                 */
+/* ------------------------------------------------------------------ */
+
+/** Mỗi file sách một cửa sổ, khoá bằng đường dẫn tuyệt đối. */
+const cuaSoSach = new Map<string, BrowserWindow>();
+
+/** Tên file trơn đuôi .pdf: không dấu phân cách đường dẫn, không "..", không ký tự điều khiển. */
+function tenSachHopLe(file: unknown): file is string {
+  return (
+    typeof file === "string" &&
+    file.length > 4 &&
+    file.length < 200 &&
+    /\.pdf$/i.test(file) &&
+    !/[\\/\u0000-\u001f]/.test(file) &&
+    !file.includes("..")
+  );
+}
+
+function thuMucSachHopLe(thuMuc: unknown): thuMuc is string {
+  return typeof thuMuc === "string" && thuMuc.length > 0 && path.isAbsolute(thuMuc);
+}
+
+async function moSachPdf(thuMuc: unknown, file: unknown, trang: unknown): Promise<OpResult> {
+  if (!thuMucSachHopLe(thuMuc)) return { ok: false, error: "Thư mục sách không hợp lệ." };
+  if (!tenSachHopLe(file)) return { ok: false, error: "Tên file sách không hợp lệ." };
+  if (typeof trang !== "number" || !Number.isInteger(trang) || trang < 1 || trang > 10000) {
+    return { ok: false, error: "Số trang không hợp lệ." };
+  }
+
+  const duongDan = path.join(path.resolve(thuMuc), file);
+  try {
+    await fs.access(duongDan);
+  } catch {
+    return {
+      ok: false,
+      error: `Không thấy ${file} trong ${thuMuc}. Chỉnh thư mục sách trong Cài đặt.`,
+    };
+  }
+
+  const url = `${pathToFileURL(duongDan).href}#page=${trang}`;
+  const tieuDe = `${file.replace(/\.pdf$/i, "")} — tr. ${trang}`;
+
+  const co = cuaSoSach.get(duongDan);
+  if (co && !co.isDestroyed()) {
+    co.setTitle(tieuDe);
+    // Cùng file mà chỉ khác #page thì Chromium chỉ cuộn, không tải lại — vẫn đúng ý.
+    void co.loadURL(url);
+    if (co.isMinimized()) co.restore();
+    co.focus();
+    return { ok: true, path: duongDan };
+  }
+
+  const win = new BrowserWindow({
+    width: 1000,
+    height: 900,
+    title: tieuDe,
+    autoHideMenuBar: true,
+    backgroundColor: "#202124",
+    webPreferences: {
+      // plugins: true là thứ bật trình đọc PDF có sẵn của Chromium.
+      plugins: true,
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+    },
+  });
+  cuaSoSach.set(duongDan, win);
+  win.on("closed", () => cuaSoSach.delete(duongDan));
+
+  // Cửa sổ này chỉ được ở lại đúng file sách: không mở cửa sổ con, không đi đâu khác.
+  const goc = pathToFileURL(duongDan).href;
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (event, dich) => {
+    if (dich.split("#")[0] !== goc) event.preventDefault();
+  });
+  // Tiêu đề do trình đọc PDF đặt ghi đè tiêu đề của mình; giữ tiêu đề của app.
+  win.on("page-title-updated", (event) => event.preventDefault());
+
+  void win.loadURL(url);
+  return { ok: true, path: duongDan };
 }
 
 /* ------------------------------------------------------------------ */
@@ -444,6 +589,41 @@ function registerHandlers(): void {
       return loi ? { ok: false, error: loi } : { ok: true, path: target };
     }
     return { ok: false, error: "Máy này chưa có file đề đó." };
+  });
+
+  /* ------------------------ Sách PDF ------------------------ */
+
+  ipcMain.handle(
+    "sach:mo",
+    async (_event, thuMuc: unknown, file: unknown, trang: unknown): Promise<OpResult> =>
+      moSachPdf(thuMuc, file, trang),
+  );
+
+  ipcMain.handle(
+    "sach:kiem",
+    async (_event, thuMuc: unknown, files: unknown): Promise<Record<string, boolean>> => {
+      const out: Record<string, boolean> = {};
+      if (!thuMucSachHopLe(thuMuc) || !Array.isArray(files)) return out;
+      for (const file of files.slice(0, 100)) {
+        if (!tenSachHopLe(file)) continue;
+        try {
+          await fs.access(path.join(path.resolve(thuMuc), file));
+          out[file] = true;
+        } catch {
+          out[file] = false;
+        }
+      }
+      return out;
+    },
+  );
+
+  ipcMain.handle("sach:chon-thu-muc", async (): Promise<OpResult & { dir?: string }> => {
+    const picked = await dialog.showOpenDialog(mainWindow!, {
+      title: "Chọn thư mục chứa các file sách PDF",
+      properties: ["openDirectory"],
+    });
+    if (picked.canceled || !picked.filePaths[0]) return { ok: false, cancelled: true };
+    return { ok: true, dir: picked.filePaths[0] };
   });
 
   ipcMain.handle("shell:open-external", async (_event, url: string) => openExternal(url));

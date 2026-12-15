@@ -9,17 +9,25 @@ import {
   FolderOpen,
   Languages,
   GitMerge,
+  BookOpen,
+  CheckCircle2,
   Pause,
   Play,
   Plug,
+  Plus,
   RefreshCw,
   Save,
   Share2,
   Target,
+  Trash2,
+  XCircle,
 } from "lucide-react";
 import { Ic } from "../components/ui/icon";
 import { VietnamFlag } from "../components/About";
 import { useState } from "react";
+
+import { MON_THU_TU, monSach, tatCaFileSach, thuMucSach } from "../lib/hoc";
+import type { SubjectKey, ThiThang } from "../lib/types";
 
 import { emptyAppData } from "../lib/defaults";
 import { parseBackup } from "../lib/normalise";
@@ -32,6 +40,283 @@ import { platform } from "../platform";
 
 import { NGON_DS, NGON_TEN, t, t2 } from "../lib/chu";
 import type { Ngon } from "../lib/chu";
+/* ------------------------------------------------------------------ */
+/* Học theo sách (v7)                                                  */
+/* ------------------------------------------------------------------ */
+
+function SachSettings({ store }: { store: Store }) {
+  const settings = store.data!.settings;
+  const [ketQua, setKetQua] = useState<Record<string, boolean> | null>(null);
+  const [loi, setLoi] = useState("");
+  const thuMuc = thuMucSach(settings);
+  const phut = settings.phutBuoi ?? [60, 30, 30];
+  const NHAN = ["Học", "Làm", "Chữa"];
+
+  const chon = async () => {
+    const r = await platform.chonThuMucSach();
+    if (r.cancelled) return;
+    if (r.ok && r.dir) {
+      store.updateSettings({ thuMucSach: r.dir });
+      setKetQua(null);
+      setLoi("");
+    } else {
+      setLoi(r.error ?? t("Thao tác không thành công."));
+    }
+  };
+
+  const kiem = async () => {
+    setLoi("");
+    setKetQua(await platform.kiemSach(thuMuc, tatCaFileSach()));
+  };
+
+  const doiPhut = (i: number, value: string) => {
+    const so = Math.min(240, Math.max(1, Math.round(Number(value)) || 1));
+    const moi: [number, number, number] = [phut[0], phut[1], phut[2]];
+    moi[i] = so;
+    store.updateSettings({ phutBuoi: moi });
+  };
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div className="card-title">
+          {t("Học theo sách")}
+          <div className="card-sub">
+            {t("Thư mục chứa 8 file sách PDF, thời lượng một buổi, âm thanh và hiệu ứng")}
+          </div>
+        </div>
+      </div>
+
+      <div className="field" style={{ marginBottom: 12 }}>
+        <span className="field-label">
+          <Ic i={BookOpen} /> {t("Thư mục sách")}
+        </span>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <input
+            className="input"
+            style={{ flex: 1, minWidth: 240 }}
+            value={settings.thuMucSach ?? ""}
+            placeholder={thuMuc}
+            onChange={(event) => {
+              store.updateSettings({ thuMucSach: event.target.value });
+              setKetQua(null);
+            }}
+          />
+          {platform.can.sachPdf && (
+            <button className="btn" type="button" onClick={chon}>
+              <Ic i={FolderOpen} /> {t("Chọn…")}
+            </button>
+          )}
+          {platform.can.sachPdf && (
+            <button className="btn" type="button" onClick={kiem}>
+              {t("Kiểm tra")}
+            </button>
+          )}
+        </div>
+        <div className="field-hint">
+          {platform.can.sachPdf
+            ? t("Để trống thì dùng thư mục mặc định (hiện trong ô). Bấm Kiểm tra để xem đủ 8 file chưa.")
+            : t("Bản này không mở được sách PDF — dùng bản Windows.")}
+        </div>
+        {loi && <div className="field-hint" style={{ color: "var(--danger, #e5484d)" }}>{loi}</div>}
+        {ketQua && (
+          <div className="chip-row" style={{ marginTop: 6 }}>
+            {tatCaFileSach().map((file) => (
+              <span key={file} className={`chip${ketQua[file] ? " on" : ""}`}>
+                <Ic i={ketQua[file] ? CheckCircle2 : XCircle} /> {file}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="grid cols-3" style={{ marginBottom: 12 }}>
+        {NHAN.map((nhan, i) => (
+          <div className="field" key={nhan}>
+            <label className="field-label" htmlFor={`phut-${i}`}>
+              {t(nhan)} ({t("phút")})
+            </label>
+            <input
+              id={`phut-${i}`}
+              className="input"
+              type="number"
+              min={1}
+              max={240}
+              value={phut[i]}
+              onChange={(event) => doiPhut(i, event.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+
+      <div className="chip-row">
+        <button
+          type="button"
+          className={`chip${settings.amThanh !== false ? " on" : ""}`}
+          aria-pressed={settings.amThanh !== false}
+          onClick={() => store.updateSettings({ amThanh: settings.amThanh === false })}
+        >
+          {t("Âm thanh")}: {settings.amThanh !== false ? t("Bật") : t("Tắt")}
+        </button>
+        <button
+          type="button"
+          className={`chip${settings.hieuUng !== false ? " on" : ""}`}
+          aria-pressed={settings.hieuUng !== false}
+          onClick={() => store.updateSettings({ hieuUng: settings.hieuUng === false })}
+        >
+          {t("Hiệu ứng")}: {settings.hieuUng !== false ? t("Bật") : t("Tắt")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Lịch thi tháng (v7)                                                 */
+/* ------------------------------------------------------------------ */
+
+function ThiThangSettings({ store }: { store: Store }) {
+  const ds = (store.data!.thiThang ?? [])
+    .filter((k) => !k.daXoa)
+    .sort((a, b) => a.tu.localeCompare(b.tu) || a.id.localeCompare(b.id));
+
+  const luu = (k: ThiThang, patch: Partial<ThiThang>) => store.luuThiThang({ ...k, ...patch });
+
+  const them = () => {
+    const homNay = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const ngay = `${homNay.getFullYear()}-${pad(homNay.getMonth() + 1)}-${pad(homNay.getDate())}`;
+    store.luuThiThang({
+      id: `tt-${Date.now().toString(36)}`,
+      mon: "riron",
+      phamVi: "",
+      tu: ngay,
+      den: ngay,
+      nguong: 60,
+      diem: null,
+      ghiChu: "",
+      updatedAt: "",
+    });
+  };
+
+  const xoa = (k: ThiThang) => {
+    if (window.confirm(t("Xoá kỳ thi này khỏi lịch?") + "\n" + (k.phamVi || k.id))) {
+      store.xoaThiThang(k.id);
+    }
+  };
+
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div className="card-title">
+          {t("Lịch thi tháng")}
+          <div className="card-sub">
+            {t("Kỳ thi của lớp mỗi tháng — cần đạt ngưỡng % để giữ học bổng")}
+          </div>
+        </div>
+        <button className="btn" type="button" onClick={them}>
+          <Ic i={Plus} /> {t("Thêm kỳ thi")}
+        </button>
+      </div>
+
+      {ds.length === 0 && <div className="field-hint">{t("Chưa có kỳ thi nào.")}</div>}
+
+      {ds.map((k) => (
+        <div
+          key={k.id}
+          className="field"
+          style={{ borderTop: "1px solid var(--border, rgba(128,128,128,.25))", paddingTop: 10, marginTop: 10 }}
+        >
+          <div className="row wrap" style={{ gap: 8 }}>
+            <select
+              className="select"
+              value={k.mon}
+              onChange={(event) => luu(k, { mon: event.target.value as SubjectKey })}
+            >
+              {MON_THU_TU.map((m) => (
+                <option key={m} value={m}>
+                  {monSach.get(m)?.ja ?? m} · {monSach.get(m)?.vi ?? ""}
+                </option>
+              ))}
+            </select>
+            <input
+              className="input"
+              style={{ flex: 1, minWidth: 180 }}
+              placeholder={t("Phạm vi thi")}
+              value={k.phamVi}
+              onChange={(event) => luu(k, { phamVi: event.target.value })}
+            />
+            <button className="btn danger sm" type="button" onClick={() => xoa(k)}>
+              <Ic i={Trash2} /> {t("Xoá")}
+            </button>
+          </div>
+          <div className="row wrap" style={{ gap: 8, marginTop: 6 }}>
+            <label className="field-hint">
+              {t("Từ")}{" "}
+              <input
+                className="input"
+                type="date"
+                value={k.tu}
+                onChange={(event) => luu(k, { tu: event.target.value })}
+              />
+            </label>
+            <label className="field-hint">
+              {t("Đến")}{" "}
+              <input
+                className="input"
+                type="date"
+                value={k.den}
+                onChange={(event) => luu(k, { den: event.target.value })}
+              />
+            </label>
+            <label className="field-hint">
+              {t("Ngưỡng %")}{" "}
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={100}
+                style={{ width: 80 }}
+                value={k.nguong}
+                onChange={(event) =>
+                  luu(k, { nguong: Math.min(100, Math.max(0, Number(event.target.value) || 0)) })
+                }
+              />
+            </label>
+            <label className="field-hint">
+              {t("Điểm")}{" "}
+              <input
+                className="input"
+                type="number"
+                min={0}
+                max={100}
+                style={{ width: 80 }}
+                placeholder="—"
+                value={k.diem ?? ""}
+                onChange={(event) =>
+                  luu(k, {
+                    diem:
+                      event.target.value === ""
+                        ? null
+                        : Math.min(100, Math.max(0, Number(event.target.value) || 0)),
+                  })
+                }
+              />
+            </label>
+          </div>
+          <input
+            className="input"
+            style={{ marginTop: 6 }}
+            placeholder={t("Ghi chú")}
+            value={k.ghiChu}
+            onChange={(event) => luu(k, { ghiChu: event.target.value })}
+          />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Settings({
   store,
   view,
@@ -109,13 +394,16 @@ export default function Settings({
             />
             <div className="field-hint">
               {t2(
-                "Còn {n} ngày. Mặc định đang để 2027-03-21 — chỉnh lại cho đúng kỳ thi bạn đăng ký nhé.",
+                "Còn {n} ngày. Mặc định là kỳ thi 29/8/2027 — chỉnh lại nếu bạn đăng ký kỳ khác nhé.",
                 { n: view.daysToExam },
               )}
             </div>
           </div>
         </div>
       </div>
+
+      <SachSettings store={store} />
+      <ThiThangSettings store={store} />
 
       <div className="card">
         <div className="card-head">

@@ -30,11 +30,15 @@
 
 import type {
   AppData,
+  BuoiTienDo,
   DayLog,
   ExamResult,
+  HoatDongNgay,
   ItemProgress,
+  LuyenTinhDang,
   Settings,
   SubjectKey,
+  ThiThang,
 } from "./types";
 
 export interface MergeReport {
@@ -325,6 +329,101 @@ function mergeSettings(
 }
 
 /* ------------------------------------------------------------------ */
+/* v7: học theo sách, hoạt động, luyện tính, thi tháng                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Trường vắng ở một bên (máy chạy bản cũ chưa có) là RỖNG, không phải "đã xoá":
+ * hiểu thành xoá thì một lần đồng bộ với máy cũ sẽ xoá sạch tiến độ học sách.
+ */
+
+/** Theo từng mã buổi: bên có `updatedAt` mới hơn thắng trọn bản ghi. */
+function mergeHocSach(
+  local: Record<string, BuoiTienDo> | undefined,
+  remote: Record<string, BuoiTienDo> | undefined,
+): Record<string, BuoiTienDo> {
+  const here = local ?? {};
+  const there = remote ?? {};
+  const out: Record<string, BuoiTienDo> = {};
+  for (const ma of new Set([...Object.keys(here), ...Object.keys(there)])) {
+    const a = here[ma];
+    const b = there[ma];
+    out[ma] = !a ? b! : !b ? a : newer(a.updatedAt, b.updatedAt) ? a : newer(b.updatedAt, a.updatedAt) ? b : a;
+  }
+  return out;
+}
+
+/** Đếm hoạt động chỉ cộng dồn, nên mỗi trường của mỗi ngày lấy max. */
+function mergeHoatDong(
+  local: Record<string, HoatDongNgay> | undefined,
+  remote: Record<string, HoatDongNgay> | undefined,
+): Record<string, HoatDongNgay> {
+  const here = local ?? {};
+  const there = remote ?? {};
+  const out: Record<string, HoatDongNgay> = {};
+  for (const day of new Set([...Object.keys(here), ...Object.keys(there)])) {
+    const a = here[day];
+    const b = there[day];
+    const m = (k: keyof HoatDongNgay) => Math.max(a?.[k] ?? 0, b?.[k] ?? 0);
+    out[day] = {
+      buoiXong: m("buoiXong"),
+      phutHoc: m("phutHoc"),
+      tinhLam: m("tinhLam"),
+      tinhDung: m("tinhDung"),
+      hieu: m("hieu"),
+      docBai: m("docBai"),
+      quay: m("quay"),
+    };
+  }
+  return out;
+}
+
+/**
+ * Luyện tính: lam/dung/chuoiMax lấy max (chỉ tăng). `chuoi` là trạng thái hiện
+ * tại nên theo bên làm gần nhất (`lanCuoi` lớn hơn); bằng nhau lấy max.
+ */
+function mergeLuyenTinh(
+  local: Record<string, LuyenTinhDang> | undefined,
+  remote: Record<string, LuyenTinhDang> | undefined,
+): Record<string, LuyenTinhDang> {
+  const here = local ?? {};
+  const there = remote ?? {};
+  const out: Record<string, LuyenTinhDang> = {};
+  for (const id of new Set([...Object.keys(here), ...Object.keys(there)])) {
+    const a = here[id];
+    const b = there[id];
+    if (!a || !b) {
+      out[id] = (a ?? b)!;
+      continue;
+    }
+    const chuoi =
+      a.lanCuoi > b.lanCuoi ? a.chuoi : b.lanCuoi > a.lanCuoi ? b.chuoi : Math.max(a.chuoi, b.chuoi);
+    out[id] = {
+      lam: Math.max(a.lam, b.lam),
+      dung: Math.max(a.dung, b.dung),
+      lanCuoi: a.lanCuoi > b.lanCuoi ? a.lanCuoi : b.lanCuoi,
+      chuoi,
+      chuoiMax: Math.max(a.chuoiMax, b.chuoiMax, chuoi),
+    };
+  }
+  return out;
+}
+
+/** Hợp theo id; bên `updatedAt` mới hơn thắng, kể cả bia mộ `daXoa`. */
+function mergeThiThang(
+  local: ThiThang[] | undefined,
+  remote: ThiThang[] | undefined,
+): ThiThang[] {
+  const out = new Map<string, ThiThang>();
+  for (const k of [...(remote ?? []), ...(local ?? [])]) {
+    const cur = out.get(k.id);
+    // Bằng nhau thì giữ bản đã có (của máy kia), lần sau hai bên sẽ giống nhau.
+    if (!cur || newer(k.updatedAt, cur.updatedAt)) out.set(k.id, k);
+  }
+  return [...out.values()].sort((a, b) => a.tu.localeCompare(b.tu) || a.id.localeCompare(b.id));
+}
+
+/* ------------------------------------------------------------------ */
 /* Gộp                                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -369,6 +468,10 @@ export function mergeData(
       hasBase,
       report,
     ),
+    hocSach: mergeHocSach(local.hocSach, remote.hocSach),
+    hoatDong: mergeHoatDong(local.hoatDong, remote.hoatDong),
+    luyenTinh: mergeLuyenTinh(local.luyenTinh, remote.luyenTinh),
+    thiThang: mergeThiThang(local.thiThang, remote.thiThang),
   };
 
   return { data, report };

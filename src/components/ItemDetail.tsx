@@ -7,8 +7,11 @@
 
 import {
   AlertTriangle,
+  BookOpen,
+  CalendarDays,
   FileText,
   Image as ImageIcon,
+  Layers,
   Link2,
   Paperclip,
   StickyNote,
@@ -23,6 +26,9 @@ import type { Attachment, CatalogItem, ItemProgress, NoteEntry } from "../lib/ty
 import type { Store } from "../state/useStore";
 import { Stars, StatusPill, openLink } from "./ui";
 import { platform } from "../platform";
+import { ganCuaCau, moTrangSach } from "../lib/hoc";
+import { diToi, moBaiGiang } from "../lib/vui-bus";
+import "../styles/muc-sach.css";
 
 import { t, t2 } from "../lib/chu";
 const TYPING_PAUSE_MS = 400;
@@ -364,8 +370,66 @@ export default function ItemDetail({
   const notes = progress?.notes ?? [];
   const links = progress?.links ?? [];
 
+  // Câu này nằm ở mục nào của sách (null nếu câu không gắn được vào sách).
+  const trongSach = ganCuaCau(item.id);
+  const [loiSach, setLoiSach] = useState<string | null>(null);
+  // Sang câu khác thì lỗi mở sách của câu trước không còn đúng nữa.
+  useEffect(() => setLoiSach(null), [item.id]);
+
+  const moSach = async () => {
+    setLoiSach(null);
+    const settings = store.data?.settings;
+    if (!settings || !trongSach) return;
+    const ketQua = await moTrangSach(settings, item.subject, "jp", trongSach.muc.tu);
+    if (!ketQua.ok) setLoiSach(ketQua.error ?? t("Không mở được sách."));
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      {trongSach && (
+        <div className="ms-khoi">
+          <div className="ms-khoi-muc">
+            {t2("Mục {so}", { so: trongSach.muc.so })} · <span className="ja">{trongSach.muc.ja}</span>
+          </div>
+          <div className="ms-khoi-vi">{trongSach.muc.vi}</div>
+          <div className="ms-khoi-dong">
+            <span>
+              {t("Dạng:")} {trongSach.tenDang || trongSach.maDang}
+            </span>
+            <span>
+              {t("Loại:")} {trongSach.loai}
+            </span>
+          </div>
+          <div className="ms-khoi-nut">
+            <button className="btn sm" onClick={() => void moSach()}>
+              <Ic i={BookOpen} /> {t2("Mở sách tr. {trang}", { trang: trongSach.muc.tu })}
+            </button>
+            {trongSach.buoi && (
+              <button
+                className="btn sm"
+                onClick={() => diToi({ tab: "hocSach", buoi: trongSach.buoi!.ma })}
+              >
+                <Ic i={CalendarDays} /> {t2("Học ở buổi {ma}", { ma: trongSach.buoi.ma })}
+              </button>
+            )}
+            {trongSach.muc.ghiChu && (
+              <button className="btn sm" onClick={() => moBaiGiang(trongSach.muc.ghiChu!)}>
+                <Ic i={FileText} /> {t("Bài giảng")}
+              </button>
+            )}
+            <button
+              className="btn sm"
+              onClick={() =>
+                diToi({ tab: "browse", muc: trongSach.muc.id, dang: trongSach.maDang })
+              }
+            >
+              <Ic i={Layers} /> {t("Cùng dạng")}
+            </button>
+          </div>
+          {loiSach && <div className="ms-loi">{loiSach}</div>}
+        </div>
+      )}
+
       {!compact && (
         <div className="row wrap" style={{ gap: 8 }}>
           <StatusPill status={progress?.status ?? "todo"} />

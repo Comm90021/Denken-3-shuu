@@ -1,0 +1,65 @@
+/* Khối "Trong sách" trong chi tiết câu và các bộ lọc sách trong danh sách bài.
+   Tiền tố ms- để không đụng lớp sẵn có. Xem docs/TIEN-ICH.md. */
+
+.ms-khoi {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--blue-soft);
+  border: 1px solid var(--blue);
+}
+.ms-khoi-muc {
+  font-weight: 700;
+  color: var(--blue);
+}
+.ms-khoi-vi {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.ms-khoi-dong {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.ms-khoi-nut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ms-loi {
+  color: var(--bad, #ff453a);
+  font-size: 13px;
+}
+
+/* Bộ lọc sách trong Browse: các ô chọn chia đều một hàng, tự xuống dòng. */
+.ms-bo-loc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ms-bo-loc .select {
+  width: auto;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* Nhãn mã mục nhỏ trong dòng danh sách, ví dụ "1-3". */
+.ms-ma-muc {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-khoi {
+    transition: none;
+  }
+}

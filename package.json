@@ -1,6 +1,6 @@
 {
   "name": "denken-3-shuu",
-  "version": "1.23.0",
+  "version": "1.25.0-rieng.1",
   "description": "App ôn thi 電験三種 - theo dõi KPI, ôn tập giãn cách và tiến bộ hằng ngày",
   "author": "heynyren",
   "license": "MIT",
@@ -13,7 +13,7 @@
     "build:electron": "esbuild electron/main.ts electron/preload.ts --bundle --platform=node --target=node20 --format=cjs --external:electron --outdir=dist/electron",
     "de-thi": "node scripts/nap-de-thi.mjs",
     "build:renderer": "npm run de-thi && vite build",
-    "build": "npm run typecheck && npm run soat:lop && npm run test:sync && npm run build:electron && npm run build:renderer",
+    "build": "npm run typecheck && npm run soat:lop && npm run test:sync && npm run test:phieu && npm run build:electron && npm run build:renderer",
     "typecheck": "tsc --noEmit",
     "convert": "python3 scripts/convert-excel.py scripts/source.xlsx",
     "pack:win": "npm run build && electron-builder --win --publish never",

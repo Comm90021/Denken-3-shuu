@@ -13,17 +13,136 @@
  * hỏng dữ liệu.
  */
 
-import { DEFAULT_SETTINGS, SCHEMA_VERSION } from "./defaults";
+import {
+  DEFAULT_SETTINGS,
+  EXAM_DATE_CU,
+  MOC_3SHU,
+  SCHEMA_VERSION,
+  THI_THANG_MAU,
+} from "./defaults";
 import type {
   AppData,
   Attachment,
   DayLog,
   ExamAnswerRecord,
   ExamResult,
+  BuoiTienDo,
+  HoatDongNgay,
   ItemProgress,
   LinkEntry,
+  LuyenTinhDang,
   NoteEntry,
+  SubjectKey,
+  ThiThang,
 } from "./types";
+
+const KHOA_NGAY = /^\d{4}-\d{2}-\d{2}$/;
+const CAC_MON: SubjectKey[] = ["riron", "denryoku", "kikai", "houki"];
+
+/** Số đếm: hữu hạn, không âm, làm tròn xuống. Rác -> 0. */
+function dem(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+}
+
+function isoHopLe(value: unknown, fallback: string): string {
+  return typeof value === "string" && value ? value : fallback;
+}
+
+function cleanHocSach(input: unknown): Record<string, BuoiTienDo> {
+  const out: Record<string, BuoiTienDo> = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return out;
+  for (const [ma, value] of Object.entries(input)) {
+    if (typeof value !== "object" || value === null) continue;
+    const e = value as Record<string, unknown>;
+    const hieu = Array.isArray(e.hieu)
+      ? [
+          ...new Set(
+            e.hieu
+              .filter((v): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0),
+          ),
+        ]
+      : [];
+    const danhGia = [0, 1, 2, 3].includes(e.danhGia as number)
+      ? (e.danhGia as 0 | 1 | 2 | 3)
+      : 0;
+    out[ma] = {
+      xong: typeof e.xong === "string" && e.xong ? e.xong : null,
+      hieu,
+      danhGia,
+      ghiChu: typeof e.ghiChu === "string" ? e.ghiChu : "",
+      phut: dem(e.phut),
+      updatedAt: isoHopLe(e.updatedAt, new Date(0).toISOString()),
+    };
+  }
+  return out;
+}
+
+function cleanHoatDong(input: unknown): Record<string, HoatDongNgay> {
+  const out: Record<string, HoatDongNgay> = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return out;
+  for (const [day, value] of Object.entries(input)) {
+    if (!KHOA_NGAY.test(day)) continue;
+    if (typeof value !== "object" || value === null) continue;
+    const e = value as Record<string, unknown>;
+    out[day] = {
+      buoiXong: dem(e.buoiXong),
+      phutHoc: dem(e.phutHoc),
+      tinhLam: dem(e.tinhLam),
+      tinhDung: dem(e.tinhDung),
+      hieu: dem(e.hieu),
+      docBai: dem(e.docBai),
+      quay: dem(e.quay),
+    };
+  }
+  return out;
+}
+
+function cleanLuyenTinh(input: unknown): Record<string, LuyenTinhDang> {
+  const out: Record<string, LuyenTinhDang> = {};
+  if (typeof input !== "object" || input === null || Array.isArray(input)) return out;
+  for (const [id, value] of Object.entries(input)) {
+    if (typeof value !== "object" || value === null) continue;
+    const e = value as Record<string, unknown>;
+    const chuoi = dem(e.chuoi);
+    out[id] = {
+      lam: dem(e.lam),
+      dung: dem(e.dung),
+      lanCuoi: typeof e.lanCuoi === "string" && KHOA_NGAY.test(e.lanCuoi) ? e.lanCuoi : "",
+      chuoi,
+      chuoiMax: Math.max(dem(e.chuoiMax), chuoi),
+    };
+  }
+  return out;
+}
+
+function cleanThiThang(input: unknown): ThiThang[] {
+  if (!Array.isArray(input)) return [];
+  const seen = new Set<string>();
+  const out: ThiThang[] = [];
+  for (const value of input) {
+    if (typeof value !== "object" || value === null) continue;
+    const e = value as Record<string, unknown>;
+    if (typeof e.id !== "string" || !e.id || seen.has(e.id)) continue;
+    if (!CAC_MON.includes(e.mon as SubjectKey)) continue;
+    seen.add(e.id);
+    const diem = typeof e.diem === "number" && Number.isFinite(e.diem) ? e.diem : null;
+    const nguong = Number(e.nguong);
+    out.push({
+      id: e.id,
+      mon: e.mon as SubjectKey,
+      phamVi: typeof e.phamVi === "string" ? e.phamVi : "",
+      tu: typeof e.tu === "string" ? e.tu : "",
+      den: typeof e.den === "string" ? e.den : typeof e.tu === "string" ? e.tu : "",
+      nguong: Number.isFinite(nguong) && e.nguong !== null && e.nguong !== "" ? nguong : 60,
+      diem,
+      ghiChu: typeof e.ghiChu === "string" ? e.ghiChu : "",
+      ...(e.daXoa === true ? { daXoa: true } : {}),
+      updatedAt: isoHopLe(e.updatedAt, new Date(0).toISOString()),
+    });
+  }
+  return out;
+}
 
 export function emptyProgress(): ItemProgress {
   return {
@@ -222,15 +341,33 @@ export function normalise(input: unknown, fallback: AppData): AppData {
     };
   }
 
+  const settings = { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) };
+  // v6 -> v7: người dùng chưa từng tự đổi ngày thi (vẫn là mặc định cũ) thì dời
+  // sang kỳ 電験三種 thật của họ. Ngày nào khác là họ tự đặt, giữ nguyên.
+  const cu = !(Number(raw.schemaVersion) >= 7);
+  if (cu && settings.examDate === EXAM_DATE_CU) settings.examDate = MOC_3SHU;
+
+  // v6 -> v7: sổ chưa từng có lịch thi tháng (undefined) thì gieo 3 kỳ mẫu. Có mà
+  // rỗng là người dùng đã xoá hết, không gieo lại.
+  const bayGio = new Date().toISOString();
+  const thiThang =
+    (raw as { thiThang?: unknown }).thiThang === undefined
+      ? THI_THANG_MAU.map((k) => ({ ...k, updatedAt: bayGio }))
+      : cleanThiThang(raw.thiThang);
+
   return {
     schemaVersion: SCHEMA_VERSION,
     createdAt: raw.createdAt ?? fallback.createdAt,
     updatedAt: raw.updatedAt ?? fallback.updatedAt,
-    settings: { ...DEFAULT_SETTINGS, ...(raw.settings ?? {}) },
+    settings,
     progress: Object.keys(progress).length > 0 ? progress : fallback.progress,
     dailyLog,
     badges: raw.badges ?? {},
     examResults: cleanExamResults(raw.examResults),
+    hocSach: cleanHocSach(raw.hocSach),
+    hoatDong: cleanHoatDong(raw.hoatDong),
+    luyenTinh: cleanLuyenTinh(raw.luyenTinh),
+    thiThang,
   };
 }
 

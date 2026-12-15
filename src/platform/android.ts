@@ -222,6 +222,7 @@ export const android: Platform = {
     mergeFile: true,
     cloudSync: true,
     deThiPdf: true,
+    sachPdf: false,
   },
 
   async load() {
@@ -354,6 +355,18 @@ export const android: Platform = {
    * Đề đóng gói trong APK phải lôi ra Cache trước: nó nằm trong assets, không
    * có đường dẫn trên đĩa để trao cho app khác.
    */
+  async moSach() {
+    return unsupported("Mở sách PDF");
+  },
+
+  async kiemSach() {
+    return {};
+  },
+
+  async chonThuMucSach() {
+    return unsupported("Chọn thư mục sách");
+  },
+
   async moDeThi(name) {
     const safe = tenDeThiAnToan(name);
     if (!safe) return { ok: false, error: "Tên file đề không hợp lệ." };

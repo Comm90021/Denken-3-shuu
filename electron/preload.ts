@@ -38,6 +38,12 @@ const bridge: DenkenBridge = {
   pickMirrorDir: () => ipcRenderer.invoke("mirror:pick"),
   mirrorNow: () => ipcRenderer.invoke("mirror:now"),
   exportZip: () => ipcRenderer.invoke("store:export-zip"),
+
+  moSach: (thuMuc: string, file: string, trang: number) =>
+    ipcRenderer.invoke("sach:mo", thuMuc, file, trang),
+  kiemSach: (thuMuc: string, files: string[]) =>
+    ipcRenderer.invoke("sach:kiem", thuMuc, files),
+  chonThuMucSach: () => ipcRenderer.invoke("sach:chon-thu-muc"),
 };
 
 contextBridge.exposeInMainWorld("denken", bridge);

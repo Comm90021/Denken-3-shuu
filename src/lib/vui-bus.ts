@@ -77,8 +77,47 @@ function nghe<T>(ten: string, xuLy: (chiTiet: T) => void): () => void {
 export const chucMung = (c: ChucMung) => phat(EV_CHUC_MUNG, c);
 export const ngheChucMung = (xuLy: (c: ChucMung) => void) => nghe(EV_CHUC_MUNG, xuLy);
 
-export const diToi = (d: DiToi) => phat(EV_DI_TOI, d);
-export const ngheDiToi = (xuLy: (d: DiToi) => void) => nghe(EV_DI_TOI, xuLy);
+/**
+ * Lệnh đi tới vừa bắn mà màn đích có thể CHƯA dựng: KeepAlive chỉ dựng một màn
+ * ở lần mở đầu tiên, nên lúc sự kiện bắn thì màn đó chưa có ai nghe. Giữ lại
+ * một lúc để màn đó nhận ngay khi vừa dựng xong (xem `ngheDiToi(xuLy, tab)`).
+ */
+let diToiCho: { d: DiToi; luc: number } | null = null;
+const DI_TOI_CHO_MS = 3000;
+
+export const diToi = (d: DiToi) => {
+  diToiCho = { d, luc: Date.now() };
+  phat(EV_DI_TOI, d);
+};
+
+/**
+ * Nghe lệnh đi tới.
+ * - Không truyền `tab` (App): nghe mọi lệnh, không nhận lệnh cũ.
+ * - Truyền `tab` (màn đích): chỉ nghe lệnh cho tab đó; lúc vừa đăng ký thì nhận
+ *   luôn lệnh đang chờ cho tab đó (bắn trước khi màn kịp dựng). Mỗi lệnh chỉ
+ *   được một màn nhận một lần.
+ */
+export function ngheDiToi(xuLy: (d: DiToi) => void, tab?: TabDich): () => void {
+  if (!tab) return nghe(EV_DI_TOI, xuLy);
+  const nhan = (d: DiToi) => {
+    if (d.tab !== tab) return;
+    if (diToiCho?.d === d) diToiCho = null;
+    xuLy(d);
+  };
+  const huy = nghe(EV_DI_TOI, nhan);
+  let conNghe = true;
+  const cho = diToiCho;
+  if (cho && cho.d.tab === tab && Date.now() - cho.luc < DI_TOI_CHO_MS) {
+    // Đợi hết lượt hiện tại: StrictMode (dev) dựng–tháo–dựng lại hiệu ứng liền một lèo.
+    queueMicrotask(() => {
+      if (conNghe && diToiCho === cho) nhan(cho.d);
+    });
+  }
+  return () => {
+    conNghe = false;
+    huy();
+  };
+}
 
 export const moBaiGiang = (id: string) => phat(EV_BAI_GIANG, id);
 export const ngheMoBaiGiang = (xuLy: (id: string) => void) => nghe(EV_BAI_GIANG, xuLy);

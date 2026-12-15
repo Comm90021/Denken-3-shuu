@@ -34,6 +34,7 @@ export const desktop: Platform = {
     mergeFile: true,
     cloudSync: true,
     deThiPdf: true,
+    sachPdf: true,
   },
 
   load: () => window.denken.load(),
@@ -57,6 +58,10 @@ export const desktop: Platform = {
 
   deThiCo: () => window.denken.deThiCo(),
   moDeThi: (name) => window.denken.moDeThi(name),
+
+  moSach: (thuMuc, file, trang) => window.denken.moSach(thuMuc, file, trang),
+  kiemSach: (thuMuc, files) => window.denken.kiemSach(thuMuc, files),
+  chonThuMucSach: () => window.denken.chonThuMucSach(),
 
   openExternal: (url) => window.denken.openExternal(url),
 

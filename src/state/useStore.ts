@@ -16,12 +16,15 @@ import { platform } from "../platform";
 import type {
   AppData,
   Attachment,
+  BuoiTienDo,
   ExamResult,
+  HoatDongNgay,
   ItemProgress,
   ItemStatus,
   LinkEntry,
   Settings,
   StoreInfo,
+  ThiThang,
 } from "../lib/types";
 
 /** Chờ 600ms sau thao tác cuối mới ghi, tránh ghi đĩa liên tục khi gõ ghi chú. */
@@ -63,6 +66,36 @@ export interface Store {
   reload(): Promise<void>;
   replaceAll(data: AppData): void;
   flush(): Promise<void>;
+
+  /* ---- v7: học theo sách, luyện tính, thi tháng (docs/TIEN-ICH.md) ---- */
+  /**
+   * Đánh dấu buổi học xong (ngày hôm nay) hoặc bỏ đánh dấu.
+   * Xong lần đầu trong ngày thì hoatDong[hôm nay].buoiXong += 1.
+   */
+  setBuoiXong(ma: string, xong: boolean): void;
+  /**
+   * Bật/tắt "tự trả lời được" cho câu hỏi hiểu thứ `i` của buổi `ma`.
+   * Bật thì hoatDong[hôm nay].hieu += 1; tắt thì không trừ.
+   */
+  toggleHieu(ma: string, i: number): void;
+  setBuoiDanhGia(ma: string, danhGia: 0 | 1 | 2 | 3): void;
+  setBuoiGhiChu(ma: string, text: string): void;
+  /**
+   * Cộng phút đồng hồ học: vào hocSach[ma].phut (nếu ma khác null) và
+   * hoatDong[hôm nay].phutHoc. Bỏ qua nếu phut <= 0.
+   */
+  themPhutHoc(ma: string | null, phut: number): void;
+  /**
+   * Ghi một bài luyện tính đã nộp: luyenTinh[dangId] (lam, dung, lanCuoi,
+   * chuoi, chuoiMax) và hoatDong[hôm nay].tinhLam / tinhDung.
+   */
+  ghiLuyenTinh(dangId: string, dung: boolean): void;
+  /** Cộng một đếm hoạt động khác của hôm nay. */
+  demHoatDong(loai: "docBai" | "quay"): void;
+  /** Thêm mới hoặc sửa một kỳ thi tháng (theo id), đóng dấu updatedAt. */
+  luuThiThang(k: ThiThang): void;
+  /** Xoá kỳ thi tháng: đặt bia mộ daXoa = true (không xoá khỏi mảng). */
+  xoaThiThang(id: string): void;
 }
 
 /**
@@ -79,6 +112,46 @@ function withProgress(
   const current = data.progress[id] ?? emptyProgress();
   const next = { ...change(current), updatedAt: new Date().toISOString() };
   return { ...data, progress: { ...data.progress, [id]: next } };
+}
+
+/* ---- v7: helper cho học theo sách / hoạt động / luyện tính ---- */
+
+function buoiMacDinh(): BuoiTienDo {
+  return { xong: null, hieu: [], danhGia: 0, ghiChu: "", phut: 0, updatedAt: "" };
+}
+
+/** Cửa duy nhất sửa một buổi học sách; đóng dấu updatedAt để đồng bộ gộp đúng. */
+function withBuoi(
+  data: AppData,
+  ma: string,
+  change: (current: BuoiTienDo) => BuoiTienDo,
+): AppData {
+  const current = data.hocSach?.[ma] ?? buoiMacDinh();
+  const next = { ...change(current), updatedAt: new Date().toISOString() };
+  return { ...data, hocSach: { ...(data.hocSach ?? {}), [ma]: next } };
+}
+
+/** Cộng vào đếm hoạt động của hôm nay (chỉ cộng, không bao giờ trừ). */
+function congHoatDong(
+  data: AppData,
+  cong: Partial<HoatDongNgay>,
+): AppData {
+  const today = todayISO();
+  const cur: HoatDongNgay = {
+    buoiXong: 0,
+    phutHoc: 0,
+    tinhLam: 0,
+    tinhDung: 0,
+    hieu: 0,
+    docBai: 0,
+    quay: 0,
+    ...(data.hoatDong?.[today] ?? {}),
+  };
+  const next = { ...cur };
+  for (const k of Object.keys(cong) as (keyof HoatDongNgay)[]) {
+    next[k] = cur[k] + (cong[k] ?? 0);
+  }
+  return { ...data, hoatDong: { ...(data.hoatDong ?? {}), [today]: next } };
 }
 
 export function useStore(): Store {
@@ -435,6 +508,119 @@ export function useStore(): Store {
 
   const clearJustEarned = useCallback(() => setJustEarned([]), []);
 
+  /* ---------------- v7: học theo sách, luyện tính, thi tháng ---------------- */
+
+  const setBuoiXong = useCallback(
+    (ma: string, xong: boolean) =>
+      update((current) => {
+        const cu = current.hocSach?.[ma];
+        // Đã xong mà bấm "xong" nữa thì thôi: không đếm hai lần.
+        if (xong && cu?.xong) return current;
+        const moi = withBuoi(current, ma, (b) => ({ ...b, xong: xong ? todayISO() : null }));
+        return xong ? congHoatDong(moi, { buoiXong: 1 }) : moi;
+      }),
+    [update],
+  );
+
+  const toggleHieu = useCallback(
+    (ma: string, i: number) =>
+      update((current) => {
+        const cu = current.hocSach?.[ma]?.hieu ?? [];
+        const dangBat = cu.includes(i);
+        const moi = withBuoi(current, ma, (b) => ({
+          ...b,
+          hieu: dangBat
+            ? b.hieu.filter((x) => x !== i)
+            : [...b.hieu, i].sort((a, c) => a - c),
+        }));
+        // Tắt thì không trừ: hoạt động chỉ cộng.
+        return dangBat ? moi : congHoatDong(moi, { hieu: 1 });
+      }),
+    [update],
+  );
+
+  const setBuoiDanhGia = useCallback(
+    (ma: string, danhGia: 0 | 1 | 2 | 3) =>
+      update((current) => withBuoi(current, ma, (b) => ({ ...b, danhGia }))),
+    [update],
+  );
+
+  const setBuoiGhiChu = useCallback(
+    (ma: string, text: string) =>
+      update((current) => withBuoi(current, ma, (b) => ({ ...b, ghiChu: text }))),
+    [update],
+  );
+
+  const themPhutHoc = useCallback(
+    (ma: string | null, phut: number) => {
+      if (!(phut > 0)) return;
+      update((current) => {
+        const moi = ma ? withBuoi(current, ma, (b) => ({ ...b, phut: b.phut + phut })) : current;
+        return congHoatDong(moi, { phutHoc: phut });
+      });
+    },
+    [update],
+  );
+
+  const ghiLuyenTinh = useCallback(
+    (dangId: string, dung: boolean) =>
+      update((current) => {
+        const cu = current.luyenTinh?.[dangId] ?? {
+          lam: 0,
+          dung: 0,
+          lanCuoi: "",
+          chuoi: 0,
+          chuoiMax: 0,
+        };
+        const chuoi = dung ? cu.chuoi + 1 : 0;
+        const moi: AppData = {
+          ...current,
+          luyenTinh: {
+            ...(current.luyenTinh ?? {}),
+            [dangId]: {
+              lam: cu.lam + 1,
+              dung: cu.dung + (dung ? 1 : 0),
+              lanCuoi: todayISO(),
+              chuoi,
+              chuoiMax: Math.max(cu.chuoiMax, chuoi),
+            },
+          },
+        };
+        return congHoatDong(moi, { tinhLam: 1, tinhDung: dung ? 1 : 0 });
+      }),
+    [update],
+  );
+
+  const demHoatDong = useCallback(
+    (loai: "docBai" | "quay") => update((current) => congHoatDong(current, { [loai]: 1 })),
+    [update],
+  );
+
+  const luuThiThang = useCallback(
+    (k: ThiThang) =>
+      update((current) => {
+        const ds = current.thiThang ?? [];
+        const moi = { ...k, updatedAt: new Date().toISOString() };
+        const co = ds.some((x) => x.id === k.id);
+        return {
+          ...current,
+          thiThang: co ? ds.map((x) => (x.id === k.id ? moi : x)) : [...ds, moi],
+        };
+      }),
+    [update],
+  );
+
+  const xoaThiThang = useCallback(
+    (id: string) =>
+      update((current) => ({
+        ...current,
+        thiThang: (current.thiThang ?? []).map((x) =>
+          x.id === id ? { ...x, daXoa: true, updatedAt: new Date().toISOString() } : x,
+        ),
+      })),
+    [update],
+  );
+
   return {
     data,
     info,
@@ -459,6 +645,15 @@ export function useStore(): Store {
     updateSettings,
     saveExamResult,
     removeExamResult,
+    setBuoiXong,
+    toggleHieu,
+    setBuoiDanhGia,
+    setBuoiGhiChu,
+    themPhutHoc,
+    ghiLuyenTinh,
+    demHoatDong,
+    luuThiThang,
+    xoaThiThang,
     reload,
     replaceAll,
     flush,

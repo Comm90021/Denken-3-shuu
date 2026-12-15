@@ -24,6 +24,9 @@ import { isDue, overdueDays, todayISO } from "../lib/srs";
 import type { CatalogItem, ItemStatus, SubjectKey } from "../lib/types";
 import type { Store } from "../state/useStore";
 import { haystackOf, highlight, matchesQuery, topicVi, trichDoan } from "../lib/vi";
+import { chuongCuaMon, ganCuaCau, mucCuaChuong, timMuc } from "../lib/hoc";
+import { ngheDiToi } from "../lib/vui-bus";
+import "../styles/muc-sach.css";
 
 import { t, t2 } from "../lib/chu";
 /** Chiều cao cố định mỗi dòng — cần cho phép tính cuộn ảo. */
@@ -40,6 +43,9 @@ const ROW_HEIGHT = 84;
 const OVERSCAN = 6;
 
 type StatusFilter = ItemStatus | "all" | "due" | "starred";
+
+/** Loại câu 過去問, theo cột loại trong hoc.json (gan[..][3]). */
+const LOAI_CAU = ["Tính", "Lý thuyết", "Điền chỗ trống", "Chọn đáp án", "Khác"];
 
 const STATUS_FILTERS: Array<{
   key: StatusFilter;
@@ -77,24 +83,75 @@ export default function Browse({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
 
+  // Bộ lọc theo sách (chương > mục > dạng) và loại câu. "all" = không lọc.
+  const [chuong, setChuong] = useState("all");
+  const [mucSach, setMucSach] = useState("all");
+  const [dangSach, setDangSach] = useState("all");
+  const [loaiCau, setLoaiCau] = useState("all");
+
+  /** Đổi môn thì bỏ hết lọc theo sách, không thì chương cũ vẫn lọc ngầm khi đã ẩn. */
+  const datMon = (mon: SubjectKey | "all") => {
+    setSubject(mon);
+    setTopic("all");
+    setChuong("all");
+    setMucSach("all");
+    setDangSach("all");
+  };
+
   // Sidebar bấm sang một môn: nhận môn đó rồi trả lại quyền điều khiển cho view.
   useEffect(() => {
     if (initialSubject !== "all") {
-      setSubject(initialSubject);
-      setTopic("all");
+      datMon(initialSubject);
       onSubjectHandled();
     }
   }, [initialSubject, onSubjectHandled]);
 
+  // Từ chi tiết sách (ItemDetail, Học sách…) bấm "Cùng dạng": mở đúng mục/dạng ở đây.
+  useEffect(
+    () =>
+      ngheDiToi((d) => {
+        if (d.tab !== "browse" || !d.muc) return;
+        const muc = timMuc(d.muc);
+        if (!muc) return;
+        setSubject(muc.mon);
+        setTopic("all");
+        setChuong(muc.chuong);
+        setMucSach(muc.id);
+        // Dạng chỉ nhận khi đúng là một dạng của mục; không thì bỏ, khỏi lọc ra rỗng.
+        setDangSach(d.dang && muc.dang.some((x) => x.ma === d.dang) ? d.dang : "all");
+        setLoaiCau("all");
+        setStatus("all");
+        setStars(new Set());
+        setQuery("");
+        setSelected(null);
+      }, "browse"),
+    [],
+  );
+
   const topics = subject === "all" ? [] : topicsBySubject[subject];
+  const chuongs = subject === "all" ? [] : chuongCuaMon(subject);
+  const cacMuc = chuong === "all" ? [] : mucCuaChuong(chuong);
+  const mucDangChon = cacMuc.find((m) => m.id === mucSach) ?? null;
 
   const filtered = useMemo(() => {
     const needle = query.trim();
+    const coLocSach =
+      chuong !== "all" || mucSach !== "all" || dangSach !== "all" || loaiCau !== "all";
 
     return items.filter((item) => {
       if (subject !== "all" && item.subject !== subject) return false;
       if (topic !== "all" && item.topic !== topic) return false;
       if (stars.size > 0 && !stars.has(item.stars)) return false;
+
+      // Câu không gắn được vào sách thì chỉ hiện khi không chọn lọc sách nào.
+      if (coLocSach) {
+        const gan = ganCuaCau(item.id);
+        if (!gan) return false;
+        if (chuong !== "all" && gan.muc.chuong !== chuong) return false;
+        if (mucSach !== "all" && gan.muc.id !== mucSach) return false;
+        if (dangSach !== "all" && gan.maDang !== dangSach) return false;
+        if (loaiCau !== "all" && gan.loai !== loaiCau) return false;
+      }
 
       const progress = data.progress[item.id];
       if (status === "due") {
@@ -115,7 +172,7 @@ export default function Browse({
       }
       return true;
     });
-  }, [data.progress, subject, topic, status, stars, query, today]);
+  }, [data.progress, subject, topic, status, stars, query, today, chuong, mucSach, dangSach, loaiCau]);
 
   /* ------------------------- cuộn ảo ------------------------- */
 
@@ -136,7 +193,7 @@ export default function Browse({
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
     setScrollTop(0);
-  }, [subject, topic, status, stars, query]);
+  }, [subject, topic, status, stars, query, chuong, mucSach, dangSach, loaiCau]);
 
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const visibleCount = Math.ceil(viewport / ROW_HEIGHT) + OVERSCAN * 2;
@@ -196,10 +253,7 @@ export default function Browse({
         <div className="chip-row" style={{ marginBottom: 10 }}>
           <button
             className={`chip${subject === "all" ? " on" : ""}`}
-            onClick={() => {
-              setSubject("all");
-              setTopic("all");
-            }}
+            onClick={() => datMon("all")}
           >
             {t("Tất cả môn")}
           </button>
@@ -207,10 +261,7 @@ export default function Browse({
             <button
               key={entry.key}
               className={`chip${subject === entry.key ? " on" : ""}`}
-              onClick={() => {
-                setSubject(entry.key);
-                setTopic("all");
-              }}
+              onClick={() => datMon(entry.key)}
             >
               <span className="ja">{entry.name}</span> {entry.viName}
             </button>
@@ -233,6 +284,75 @@ export default function Browse({
             </select>
           </div>
         )}
+
+        {subject !== "all" && (
+          <div className="ms-bo-loc">
+            <select
+              className="select"
+              value={chuong}
+              onChange={(event) => {
+                setChuong(event.target.value);
+                setMucSach("all");
+                setDangSach("all");
+              }}
+            >
+              <option value="all">{t("Tất cả chương")}</option>
+              {chuongs.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {`${c.so}. ${c.vi}`}
+                </option>
+              ))}
+            </select>
+            <select
+              className="select"
+              value={mucSach}
+              disabled={chuong === "all"}
+              onChange={(event) => {
+                setMucSach(event.target.value);
+                setDangSach("all");
+              }}
+            >
+              <option value="all">{t("Tất cả mục")}</option>
+              {cacMuc.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {`${m.so} ${m.vi}`}
+                </option>
+              ))}
+            </select>
+            <select
+              className="select"
+              value={dangSach}
+              disabled={!mucDangChon}
+              onChange={(event) => setDangSach(event.target.value)}
+            >
+              <option value="all">{t("Tất cả dạng")}</option>
+              {mucDangChon?.dang.map((d) => (
+                <option key={d.ma} value={d.ma}>
+                  {`${d.ten} (${t2("{n} câu", { n: d.so })})`}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        <div className="chip-row" style={{ marginBottom: 10 }}>
+          <span className="small dim">{t("Loại câu:")}</span>
+          <button
+            className={`chip${loaiCau === "all" ? " on" : ""}`}
+            onClick={() => setLoaiCau("all")}
+          >
+            {t("Tất cả")}
+          </button>
+          {LOAI_CAU.map((loai) => (
+            <button
+              key={loai}
+              className={`chip${loaiCau === loai ? " on" : ""}`}
+              onClick={() => setLoaiCau(loai)}
+            >
+              {t(loai)}
+            </button>
+          ))}
+        </div>
 
         <div className="chip-row" style={{ marginBottom: 10 }}>
           {STATUS_FILTERS.map((entry) => (
@@ -444,6 +564,8 @@ function Row({
   const progress = store.data!.progress[item.id];
   const late = overdueDays(progress, today);
   const due = isDue(progress, today);
+  // Mã mục trong sách (ví dụ "1-3"), để biết câu này thuộc phần nào của sách.
+  const gan = ganCuaCau(item.id);
 
   // Ghi chú nào chứa câu đang tìm; lấy đoạn quanh chỗ khớp để hiện trong dòng.
   const khopGhiChu = (() => {
@@ -492,6 +614,11 @@ function Row({
           <span>
             {item.exam} {item.question}
           </span>
+          {gan && (
+            <span className="ms-ma-muc" title={t2("Mục {so} trong sách", { so: gan.muc.so })}>
+              {gan.muc.so}
+            </span>
+          )}
           {(progress?.notes.length ?? 0) > 0 && (
             <span title={t2("{n} ghi chú", { n: progress!.notes.length })}>
               <Ic i={StickyNote} className="h-3.5 w-3.5" />

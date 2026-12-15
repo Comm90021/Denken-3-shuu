@@ -22,6 +22,11 @@
  *
  * Không cần bám đúng chuỗi số ngẫu nhiên của Python: chỉ GOLDEN (tham số cố
  * định) mới phải ra đúng đáp án sách.
+ *
+ * Phần HIỆN số (dinhDang, fmtG, coDinh, toFixed) cố ý làm tròn kiểu 四捨五入
+ * (đúng nửa thì làm tròn lên, như lời giải đề thi Nhật), KHÔNG theo kiểu "nửa về
+ * số chẵn" của Python. Hai bên chỉ khác nhau khi số nằm đúng giữa:
+ * 1156.25 -> TS "1156.3", Python "1156.2". Đừng "sửa" cho giống Python.
  */
 
 import type { Dang, LoiGiai, ThamSo } from "./kieu";

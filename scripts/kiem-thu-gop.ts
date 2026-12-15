@@ -1,13 +1,13 @@
 /* Kiểm thử luật gộp dữ liệu hai máy, đồng bộ GitHub, chuông báo hết giờ. */
 import { syncOnce } from "../src/lib/cloud";
-import { SCHEMA_VERSION } from "../src/lib/defaults";
+import { EXAM_DATE_CU, MOC_3SHU, SCHEMA_VERSION, THI_THANG_MAU } from "../src/lib/defaults";
 import type { SyncConfig } from "../src/lib/cloud";
 import type { FetchLike } from "../src/lib/github";
 import { fromBase64, toBase64, validRepo } from "../src/lib/github";
-import { parseBackup } from "../src/lib/normalise";
+import { normalise, parseBackup } from "../src/lib/normalise";
 import { highlight, matchesQuery, trichDoan } from "../src/lib/vi";
-import { mergeData } from "../src/lib/sync";
-import type { AppData, ItemProgress } from "../src/lib/types";
+import { describeMerge, mergeData } from "../src/lib/sync";
+import type { AppData, ItemProgress, ThiThang } from "../src/lib/types";
 import { chamBai } from "../src/components/ChonDapAn";
 import answersKT from "../src/data/answers.json";
 import { items as catalogItems } from "../src/lib/catalog";
@@ -37,6 +37,10 @@ function blank(): AppData {
     dailyLog: {},
     badges: {},
     examResults: [],
+    hocSach: {},
+    hoatDong: {},
+    luyenTinh: {},
+    thiThang: [],
   };
 }
 
@@ -1337,6 +1341,167 @@ async function kiemThuKhoAndroid(): Promise<void> {
   alarm.stop();
 }
 
+
+/* ---- 16. v7: di trú normalise ---- */
+{
+  const trang = blank();
+  const sachV6 = {
+    schemaVersion: 6,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+    settings: { dailyGoal: 30, mirrorDir: "", examDate: EXAM_DATE_CU, backupsToKeep: 30 },
+    progress: {},
+    dailyLog: {},
+    badges: {},
+    examResults: [],
+  };
+
+  const a = normalise(clone(sachV6), trang);
+  check(a.schemaVersion === 7, "v6 lên v7: schemaVersion = 7");
+  check(
+    a.thiThang.length === 3 && a.thiThang.every((k) => k.updatedAt > "2026"),
+    "v6 lên v7: gieo đúng 3 kỳ thi tháng có updatedAt",
+  );
+  check(
+    a.thiThang.map((k) => k.id).join() === THI_THANG_MAU.map((k) => k.id).join(),
+    "v6 lên v7: 3 kỳ gieo đúng id mẫu",
+  );
+  check(a.settings.examDate === MOC_3SHU, "v6 lên v7: ngày thi mặc định cũ được dời sang 29/8/2027");
+  check(
+    Object.keys(a.hocSach).length === 0 && Object.keys(a.hoatDong).length === 0 &&
+      Object.keys(a.luyenTinh).length === 0,
+    "v6 lên v7: hocSach/hoatDong/luyenTinh rỗng",
+  );
+
+  const tuDat = clone(sachV6);
+  tuDat.settings.examDate = "2027-07-04";
+  check(
+    normalise(tuDat, trang).settings.examDate === "2027-07-04",
+    "v6 lên v7: ngày thi người dùng tự đặt được giữ nguyên",
+  );
+
+  const v7Rong = { ...clone(sachV6), schemaVersion: 7, thiThang: [] };
+  check(normalise(v7Rong, trang).thiThang.length === 0, "v7 có thiThang [] thì giữ [] (không gieo lại)");
+  const v7Cu = { ...clone(sachV6), schemaVersion: 7 };
+  check(
+    normalise(v7Cu, trang).settings.examDate === EXAM_DATE_CU,
+    "v7: không đụng ngày thi (chỉ dời khi lên từ phiên bản cũ)",
+  );
+
+  // Lọc rác
+  const rac = {
+    ...clone(sachV6),
+    schemaVersion: 7,
+    hocSach: {
+      K01: { xong: "2026-12-10", hieu: [2, 2, -1, 1.5, "x", 0], danhGia: 9, ghiChu: 5, phut: -4, updatedAt: "2026-12-10T00:00:00Z" },
+      K02: "rác",
+      K03: null,
+    },
+    hoatDong: {
+      "2026-12-10": { buoiXong: "3", phutHoc: -5, tinhLam: 2.7, tinhDung: "abc", hieu: 1 },
+      "hôm nay": { buoiXong: 1 },
+      "2026-12-11": 7,
+    },
+    luyenTinh: {
+      "KIKAI-1-1.x": { lam: 5, dung: 9, lanCuoi: "xx", chuoi: 3, chuoiMax: 1 },
+      bad: 1,
+    },
+    thiThang: [
+      { id: "a", mon: "kikai", phamVi: "p", tu: "2026-12-01", den: "2026-12-02", nguong: 70, diem: 55, ghiChu: "g", daXoa: true, updatedAt: "2026-12-01T00:00:00Z" },
+      { id: "b", mon: "toan", tu: "x" },
+      { id: "c", mon: "riron", diem: "80", daXoa: "yes" },
+      { id: "a", mon: "riron" },
+      7,
+    ],
+  };
+  const r = normalise(rac, trang);
+  const k01 = r.hocSach["K01"];
+  check(Object.keys(r.hocSach).join() === "K01", "lọc rác: chỉ giữ buổi có dạng object");
+  check(JSON.stringify(k01?.hieu) === "[2,0]", "lọc rác: hieu là số nguyên >= 0 không trùng");
+  check(k01?.danhGia === 0 && k01?.ghiChu === "" && k01?.phut === 0, "lọc rác: danhGia/ghiChu/phut về mặc định");
+  const hd = r.hoatDong["2026-12-10"];
+  check(Object.keys(r.hoatDong).join() === "2026-12-10", "lọc rác: khoá ngày sai bị bỏ");
+  check(
+    hd?.buoiXong === 3 && hd?.phutHoc === 0 && hd?.tinhLam === 2 && hd?.tinhDung === 0 && hd?.quay === 0,
+    "lọc rác: số đếm ép về số nguyên >= 0",
+  );
+  const lt = r.luyenTinh["KIKAI-1-1.x"];
+  check(
+    Object.keys(r.luyenTinh).length === 1 && lt?.lanCuoi === "" && lt?.chuoiMax >= lt?.chuoi,
+    "lọc rác: luyenTinh bỏ mục sai, chuoiMax >= chuoi",
+  );
+  check(r.thiThang.map((k) => k.id).join() === "a,c", "lọc rác: thiThang bỏ môn lạ, trùng id, phần tử không phải object");
+  const ta = r.thiThang[0]!;
+  check(ta.daXoa === true && ta.nguong === 70 && ta.diem === 55, "lọc rác: giữ bia mộ và số hợp lệ");
+  const tc = r.thiThang[1]!;
+  check(tc.nguong === 60 && tc.diem === null && tc.daXoa === undefined, "lọc rác: nguong mặc định 60, diem rác = null, daXoa chỉ giữ khi === true");
+}
+
+/* ---- 17. v7: gộp bốn trường mới ---- */
+{
+  const base = blank();
+  const pc = clone(base);
+  const phone = clone(base);
+
+  // hocSach: bên updatedAt mới hơn thắng, buổi chỉ có một bên thì còn nguyên
+  pc.hocSach["K01"] = { xong: "2026-12-10", hieu: [0], danhGia: 2, ghiChu: "pc", phut: 30, updatedAt: "2026-12-10T10:00:00Z" };
+  phone.hocSach["K01"] = { xong: null, hieu: [0, 1], danhGia: 3, ghiChu: "phone", phut: 40, updatedAt: "2026-12-10T12:00:00Z" };
+  pc.hocSach["K02"] = { xong: null, hieu: [], danhGia: 0, ghiChu: "", phut: 5, updatedAt: "2026-12-11T00:00:00Z" };
+
+  // hoatDong: max từng trường
+  pc.hoatDong["2026-12-10"] = { buoiXong: 2, phutHoc: 10, tinhLam: 5, tinhDung: 3, hieu: 0, docBai: 1, quay: 0 };
+  phone.hoatDong["2026-12-10"] = { buoiXong: 1, phutHoc: 50, tinhLam: 4, tinhDung: 4, hieu: 2, docBai: 0, quay: 1 };
+  phone.hoatDong["2026-12-12"] = { buoiXong: 1, phutHoc: 0, tinhLam: 0, tinhDung: 0, hieu: 0, docBai: 0, quay: 0 };
+
+  // luyenTinh
+  pc.luyenTinh["d1"] = { lam: 10, dung: 6, lanCuoi: "2026-12-11", chuoi: 2, chuoiMax: 5 };
+  phone.luyenTinh["d1"] = { lam: 8, dung: 7, lanCuoi: "2026-12-09", chuoi: 4, chuoiMax: 4 };
+  pc.luyenTinh["d2"] = { lam: 3, dung: 3, lanCuoi: "2026-12-10", chuoi: 3, chuoiMax: 3 };
+  phone.luyenTinh["d2"] = { lam: 2, dung: 1, lanCuoi: "2026-12-10", chuoi: 1, chuoiMax: 2 };
+
+  // thiThang: updatedAt mới thắng, bia mộ thắng khi mới hơn
+  const tt = (id: string, diem: number | null, updatedAt: string, daXoa?: boolean): ThiThang => ({
+    id, mon: "kikai", phamVi: "p", tu: "2026-12-25", den: "2026-12-31", nguong: 60, diem, ghiChu: "",
+    ...(daXoa ? { daXoa } : {}), updatedAt,
+  });
+  pc.thiThang = [tt("t1", 50, "2026-12-10T00:00:00Z"), tt("t2", null, "2026-12-10T00:00:00Z"), tt("t3", 70, "2026-12-10T00:00:00Z")];
+  phone.thiThang = [tt("t1", 65, "2026-12-11T00:00:00Z"), tt("t2", null, "2026-12-11T00:00:00Z", true), tt("t3", 70, "2026-12-09T00:00:00Z", true), tt("t4", null, "2026-12-11T00:00:00Z")];
+
+  const { data } = mergeData(base, pc, phone);
+  check(data.hocSach["K01"]?.ghiChu === "phone" && data.hocSach["K01"]?.xong === null, "gộp hocSach: bản updatedAt mới hơn thắng");
+  check(data.hocSach["K02"]?.phut === 5, "gộp hocSach: buổi chỉ một bên vẫn còn");
+  const d10 = data.hoatDong["2026-12-10"];
+  check(
+    d10?.buoiXong === 2 && d10?.phutHoc === 50 && d10?.tinhLam === 5 && d10?.tinhDung === 4 &&
+      d10?.hieu === 2 && d10?.docBai === 1 && d10?.quay === 1,
+    "gộp hoatDong: max từng trường",
+  );
+  check(data.hoatDong["2026-12-12"]?.buoiXong === 1, "gộp hoatDong: ngày chỉ một bên còn nguyên");
+  const d1 = data.luyenTinh["d1"]!;
+  check(
+    d1.lam === 10 && d1.dung === 7 && d1.chuoiMax === 5 && d1.lanCuoi === "2026-12-11" && d1.chuoi === 2,
+    "gộp luyenTinh: lam/dung/chuoiMax max, chuoi theo bên làm gần nhất",
+  );
+  check(data.luyenTinh["d2"]?.chuoi === 3, "gộp luyenTinh: lanCuoi bằng nhau thì chuoi lấy max");
+  const byId = Object.fromEntries(data.thiThang.map((k) => [k.id, k]));
+  check(byId["t1"]?.diem === 65, "gộp thiThang: bản mới hơn thắng");
+  check(byId["t2"]?.daXoa === true, "gộp thiThang: bia mộ mới hơn thắng, kỳ đã xoá không sống lại");
+  check(byId["t3"]?.daXoa !== true && byId["t3"]?.diem === 70, "gộp thiThang: bia mộ cũ hơn thì bản sống thắng");
+  check(!!byId["t4"], "gộp thiThang: kỳ chỉ một bên vẫn còn");
+
+  // Một bên vắng trường (máy chạy bản cũ) = rỗng, không phải xoá
+  const cu = clone(pc) as Partial<AppData>;
+  delete cu.hocSach; delete cu.hoatDong; delete cu.luyenTinh; delete cu.thiThang;
+  const g1 = mergeData(null, clone(phone), cu as AppData).data;
+  check(
+    !!g1.hocSach["K01"] && !!g1.hoatDong["2026-12-10"] && !!g1.luyenTinh["d1"] && g1.thiThang.length === 4,
+    "một bên vắng bốn trường: bên kia giữ nguyên, không bị hiểu là xoá",
+  );
+  const g2 = mergeData(null, cu as AppData, clone(phone)).data;
+  check(!!g2.hocSach["K01"] && g2.thiThang.length === 4, "vắng ở máy này: nhận đủ từ máy kia");
+  const g3 = mergeData(null, clone(pc), clone(pc)).report;
+  check(describeMerge(g3).includes("giống nhau"), "describeMerge vẫn chạy với dữ liệu v7");
+}
 
 /* ---- 15. Lời nhắc hết giờ trên Windows ---- */
 {
