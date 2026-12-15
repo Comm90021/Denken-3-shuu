@@ -9,6 +9,9 @@ directories:
 # Chỉ đóng gói phần đã build, không nhét cả mã nguồn và node_modules vào.
 files:
   - dist/**/*
+  # Ảnh chụp kiểm giao diện và file test build ra, không gói vào app.
+  - "!dist/chup/**"
+  - "!dist/kiem-thu-*.cjs"
   - package.json
 
 # Nén asar để khởi động nhanh hơn.
