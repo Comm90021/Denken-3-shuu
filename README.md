@@ -1,5 +1,11 @@
 # 電験三種 — Sổ ôn thi
 
+> **Bản riêng trên máy này** (nhánh `them-tien-ich`, phiên bản `1.25.0-rieng.*`)
+> - **Làm gì:** app của bạn cùng lớp (`heynyren/Denken-3-shuu`) + Học sách (180 buổi), Luyện tính (44 dạng), Bài giảng (61 bài), XP / nhiệm vụ / thi tháng. Nội dung lấy từ `D:\denken 3` cũ (đã chuyển vào Thùng rác ngày 15/12/2026); `src/data/hoc/` và `noi-dung/` giờ là bản gốc.
+> - **Trạng thái:** đang dùng.
+> - **Chạy:** `npm run build` → `npx electron-builder --dir --win --x64 --publish never` → cài đè bằng `scripts\cai-de.ps1` (cần quyền admin, giữ bản gốc `app.asar.goc`; `-VeBanGoc` để quay lại). `npm run chup` chụp từng màn để kiểm.
+> - **Repo:** chỉ có trên máy, chưa đẩy lên đâu. Đừng cài bộ cài chính thức đè lên: bản cũ không hiểu dữ liệu v7. Chi tiết: `docs/TIEN-ICH.md`.
+
 App máy tính (Windows) để ôn thi 電験三種, dựng từ file Excel "Bài tập điện hạng 3 — Tổng hợp".
 
 Danh mục **1675 bài** trên denken-ou.com, chia bốn môn:
