@@ -15,10 +15,12 @@ function tenMuc(d: Dang): string {
 
 export default function DanhSachDang({
   dangId,
+  denHan,
   thongKe,
   onChon,
 }: {
   dangId: string | null;
+  denHan: string[];
   thongKe: Record<string, LuyenTinhDang>;
   onChon: (d: Dang) => void;
 }) {
@@ -63,7 +65,7 @@ export default function DanhSachDang({
                     className={"lt-dang" + (d.id === dangId ? " dang-chon" : "")}
                     onClick={() => onChon(d)}
                   >
-                    <span className="lt-dang-ten">{d.ten}</span>
+                    <span className="lt-dang-ten">{d.ten} {denHan.includes(d.id) && <small className="pill wrong">{t("Làm lại")}</small>}</span>
                     <span className="lt-dang-muc">{tenMuc(d)}</span>
                     <span className="lt-dang-tk">
                       {s && s.lam > 0

@@ -1,0 +1,12 @@
+.sl-dong { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-block: 9px; font-size: 13px; }
+.sl-dong .input { flex: 1 1 160px; min-width: 0; }
+.sl-dong .select { width: auto; }
+.sl-so article, .sl-ghi { border-top: 1px solid var(--divider); padding-top: 10px; margin-top: 12px; }
+.sl-so article > input { width: 100%; }
+.sl-ghi .chip-row { align-items: center; }
+.sl-xong { color: var(--green); }
+.dn-tools { position: relative; }
+.dn-tools .sl-hop { position: absolute; top: 100%; right: 8px; width: min(420px, 96%); max-height: 60vh; overflow: auto; z-index: 2; background: var(--surface); box-shadow: var(--shadow); }
+.dn-row .sl-hop input { text-align: left; }
+.dn-reader .sl-hop .chip.on, .dn-reader .sl-hop .btn.primary { background: var(--blue); color: white; }
+.sl-hop .sl-ghi { margin: 0; padding: 0; border: 0; }

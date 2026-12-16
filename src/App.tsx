@@ -331,7 +331,7 @@ export default function App() {
       {/* Bản riêng v7: các lớp phủ dùng chung, gắn một lần. */}
       <DongHoNoi store={store} />
       <BaiGiangHost store={store} />
-      <DocNhanh />
+      <DocNhanh store={store} />
       <VuiHost store={store} />
 
       {showAbout && <About onClose={() => setShowAbout(false)} />}

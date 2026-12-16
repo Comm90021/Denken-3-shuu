@@ -43,6 +43,7 @@ import { subjectName, subjectViName } from "../lib/catalog";
 import { recentActivity } from "../lib/history";
 import { dailySeries, upcomingLoad, weeklySeries } from "../lib/stats";
 import { topicVi } from "../lib/vi";
+import { tinhTuLam } from "../lib/tu-lam";
 import { todayISO } from "../lib/srs";
 import { diToi } from "../lib/vui-bus";
 import { MIN_ATTEMPTS, weakTopics } from "../lib/weakness";
@@ -236,6 +237,7 @@ export default function Dashboard({
 
   // Huy hiệu chưa đạt không hiện ở đâu cả — bất ngờ thì mới vui.
   const today = todayISO();
+  const tu = tinhTuLam(data, today);
   const earned = BADGES.filter((badge) => data.badges[badge.id]);
   const earnedToday = earned.filter((badge) => data.badges[badge.id] === today);
 
@@ -749,6 +751,21 @@ export default function Dashboard({
             })}
           </div>
         )}
+      </Panel>
+
+      <Panel>
+        <h3 className="font-semibold">{t("Tự làm được không?")}</h3>
+        <p className="mt-1 text-tiny text-ink-3">{t("Chỉ tính đúng khi tự làm, không xem gợi ý hay lời giải.")}</p>
+        <div className="mt-3 dx-grid gap-3 sm:grid-cols-2">
+          {[...Object.entries(tu.cauHoi).map(([ngay, n]) => [t2("Câu đề sau {n} ngày", { n: ngay }), n] as const),
+            [t("Luyện tính sau 1 ngày"), tu.lamLai1] as const,
+            [t("Luyện tính sau 7 ngày"), tu.lamLai7] as const,
+          ].map(([ten, n]) => <div key={ten}>
+            <div className="text-tiny text-ink-3">{ten}</div>
+            <strong>{n.duDuLieu ? t2("{a}/{b} tự làm đúng", { a: n.tuLamDung, b: n.lan }) : t("chưa đủ dữ liệu")}</strong>
+          </div>)}
+          <div><div className="text-tiny text-ink-3">{t("Số lần cần trợ giúp")}</div><strong>{tu.troGiup}</strong></div>
+        </div>
       </Panel>
     </div>
   );

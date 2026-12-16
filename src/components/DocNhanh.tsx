@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { GhiTrang } from "./SoLoi";
+import type { Store } from "../state/useStore";
 import { createPortal } from "react-dom";
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, ExternalLink, Maximize2, Minimize2, Minus, Plus, X, BookOpen } from "lucide-react";
 import { platform } from "../platform";
@@ -54,7 +56,8 @@ export function DocTiep({ma,settings}: {ma:string;settings: Settings}) {
 }
 
 type Dich = TrangSach & { canh: boolean };
-export function DocNhanh() {
+
+export function DocNhanh({ store }: { store: Store }) {
   const [d,setD] = useState<Dich | null>(null);
   const history = useRef<Dich[]>([]);
   const go = (next: Dich) => {
@@ -68,7 +71,7 @@ export function DocNhanh() {
     const close = (e: Event) => setD(o => o?.ma === (e as CustomEvent).detail ? null : o);
     window.addEventListener(dongBuoi,close);
     const stop = nhanLenhDoc(next => {
-      const canh = !!next.ma && !document.querySelector(".bgi-nen");
+      const canh = !!next.ma && !!document.querySelector(".hs-ngankeo") && !document.querySelector(".bgi-nen");
       if (!canh || history.current.at(-1)?.ma !== next.ma) history.current = [];
       go({...next,canh});
     });
@@ -84,7 +87,7 @@ export function DocNhanh() {
     if (h.length > 60) h.shift();
   },[d]);
   if (!d) return null;
-  return createPortal(<DocTrang d={d} go={go} close={() => setD(null)}
+  return createPortal(<DocTrang store={store} d={d} go={go} close={() => setD(null)}
     back={history.current.length > 0 && (history.current.at(-1) !== d || history.current.length > 1) ? () => {
       history.current.pop();
       const prev = history.current.at(-1);
@@ -93,7 +96,8 @@ export function DocNhanh() {
   />,document.body);
 }
 
-function DocTrang({d,go,close,back}:{
+function DocTrang({d,go,close,back,store}:{
+  store: Store;
   d:Dich;go:(next:Dich)=>void;close:()=>void;back?:(()=>void)
 }) {
   const [zoom,setZoom] = useState(100);
@@ -191,6 +195,7 @@ function DocTrang({d,go,close,back}:{
           onClick={() => go({...d,file:vi?mon.jp:mon.vn,trang:dich[0]})}>
           {vi?"JP":"VI"} · {!vi && buoi?.trangViUoc ? "~" : ""}{dich[0]}
         </button>}
+        <GhiTrang key={JSON.stringify([d.file,d.trang,d.ma])} store={store} trang={{ sach: d.file, trang: d.trang, maBuoi: d.ma }} />
         <span className="dn-space"/>
         {d.ma && <button className={daGhim?"dn-mark":""} aria-pressed={daGhim}
           title={daGhim ? t("Bỏ ghim trang này") : t("Ghim trang này cho buổi học")}

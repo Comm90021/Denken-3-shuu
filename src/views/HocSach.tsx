@@ -1,6 +1,7 @@
 /** Màn "Học sách": bản đồ đường đi theo chương, bấm một buổi để mở chi tiết. */
 import { ChevronDown, ChevronRight, Flame, Library, Star, Trophy, Check } from "lucide-react";
 import MarkdownIt from "markdown-it";
+import BanDoChuong from "../components/hoc/BanDoChuong";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePaneActive } from "../components/KeepAlive";
@@ -128,6 +129,7 @@ export default function HocSach({ store }: { store: Store }) {
         tongMon > 0 && <div className="hs-tiep xong"><Trophy size={16} /> {t("Đã xong hết môn này!")}</div>
       )}
 
+      <BanDoChuong data={data} mon={mon} />
       {chuongs.map((c) => {
         const ds = buoiCuaChuong(c.id);
         const xong = ds.filter((b) => hs[b.ma]?.xong).length;

@@ -10,6 +10,7 @@ import type { SubjectKey } from "../../lib/types";
 import { chucMung, diToi, moBaiGiang } from "../../lib/vui-bus";
 import { platform } from "../../platform";
 import type { Store } from "../../state/useStore";
+import { GhiLoi, useChamCau } from "../SoLoi";
 import { ChonDapAn } from "../ChonDapAn";
 import type { KieuTraLoi } from "./chung";
 import LoiGiaiBuoc from "./LoiGiaiBuoc";
@@ -30,6 +31,8 @@ export default function KiemTraSau({ store, mon, kieu, doiMon, thoat }: Props) {
   const [ket, setKet] = useState<boolean[]>([]);
   const [i, setI] = useState(0);
   const [nop, setNop] = useState<(BaiNop & { dung: boolean })>();
+  const [phien] = useState(() => Symbol());
+  const { cham, tuyChon } = useChamCau(store, phien);
   const daCham = useRef(new Set<number>());
   const cau = ds[i];
   const tong = ket.filter(Boolean).length;
@@ -39,8 +42,8 @@ export default function KiemTraSau({ store, mon, kieu, doiMon, thoat }: Props) {
   function ghi(dung: boolean, baiNop?: BaiNop) {
     if (!cau || daCham.current.has(i)) return;
     daCham.current.add(i);
-    if (cau.loai === "de") store.review(cau.cau.id, dung ? "correct" : "wrong");
-    else store.ghiLuyenTinh(cau.id, dung);
+    if (cau.loai === "de") cham(cau.cau.id, dung ? "correct" : "wrong");
+    else store.ghiLuyenTinh(cau.id, dung, false);
     if (baiNop) setNop({ ...baiNop, dung });
     setKet([...ket, dung]);
   }
@@ -82,11 +85,14 @@ export default function KiemTraSau({ store, mon, kieu, doiMon, thoat }: Props) {
               <strong className={"graded-note " + (nop.dung ? "dung" : "sai")}>
                 {nop.dung ? t("Đúng") : t("Sai")} · {dinhDang(cau.bai.loiGiai.dapAn, cau.bai.loiGiai.donVi, cau.bai.phuongAn?.chuSo)}
               </strong>
+              {!nop.dung && <GhiLoi store={store} dangId={cau.id} />}
               <LoiGiaiBuoc bai={cau.bai} />
             </>}
           </> : <>
             <div className="lt-de">{cau.cau.exam} · {cau.cau.question} · {cau.cau.name}</div>
             <button className="btn" onClick={() => void platform.openExternal(cau.cau.url)}>{t("Mở đề")} · denken-ou</button>
+            {tuyChon(cau.cau.id, ket[i] === undefined ? undefined : ket[i] ? "correct" : "wrong")}
+            {/* Chấm xong là hiện đáp án đúng nên không cho chọn lại, giống màn Ôn tập. */}
             <ChonDapAn item={cau.cau} onCham={(k) => ghi(k === "correct")} />
           </>}
           {ket[i] !== undefined && <button className="btn primary" onClick={tiep}>

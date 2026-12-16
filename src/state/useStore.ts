@@ -6,8 +6,11 @@
  * Nhờ vậy không có đường nào sửa được dữ liệu mà quên lưu.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { ghiLuotTinh } from "../lib/lam-lai";
+import { danhDauTroGiup } from "../lib/tu-lam";
+import * as so from "../lib/so-loi";
 import { newlyEarned } from "../lib/badges";
 import { itemById } from "../lib/catalog";
 import { applyReview, demHieu, suaLuot, emptyProgress, todayISO } from "../lib/srs";
@@ -42,8 +45,13 @@ export interface Store {
   justEarned: string[];
   clearJustEarned(): void;
 
-  review(id: string, result: "correct" | "wrong"): void;
-  suaCham(id: string, result: "correct" | "wrong", phien: symbol): void;
+  review(id: string, result: "correct" | "wrong", phien?: symbol, coGoiY?: boolean): void;
+  suaCham(id: string, result: "correct" | "wrong", phien: symbol, coGoiY?: boolean): void;
+  doiTroGiup(id: string, phien: symbol, bat: boolean): void;
+  themSoLoi(input: so.NoiDungLoi): string;
+  suaSoLoi(id: string, ghiChu: string): void;
+  danhDauDaSua(id: string, daSua: boolean): void;
+  xoaSoLoi(id: string): void;
 
   addNote(id: string): string;
   setNoteText(id: string, noteId: string, text: string): void;
@@ -90,7 +98,7 @@ export interface Store {
    * Ghi một bài luyện tính đã nộp: luyenTinh[dangId] (lam, dung, lanCuoi,
    * chuoi, chuoiMax) và hoatDong[hôm nay].tinhLam / tinhDung.
    */
-  ghiLuyenTinh(dangId: string, dung: boolean): void;
+  ghiLuyenTinh(dangId: string, dung: boolean, coGoiY: boolean): void;
   /** Cộng một đếm hoạt động khác của hôm nay. */
   demHoatDong(loai: "docBai" | "quay"): void;
   /** Thêm mới hoặc sửa một kỳ thi tháng (theo id), đóng dấu updatedAt. */
@@ -153,6 +161,76 @@ function congHoatDong(
     next[k] = cur[k] + (cong[k] ?? 0);
   }
   return { ...data, hoatDong: { ...(data.hoatDong ?? {}), [today]: next } };
+}
+
+/** Mỗi sổ có một bộ ảnh chụp riêng, chỉ tồn tại trong phiên đang mở. */
+export function taoChamBai(update: (doi: (cu: AppData) => AppData) => void): Pick<Store, "review" | "suaCham" | "doiTroGiup"> {
+  const banChup = new Map<string, { truoc: ItemProgress; sau: ItemProgress; phien: symbol }>();
+  const review = (id: string, result: "correct" | "wrong", phien?: symbol, coGoiY = false) => {
+    const anh = banChup.get(id);
+    update((current) => {
+      const today = todayISO();
+      const item = itemById.get(id);
+      const p = current.progress[id] ?? emptyProgress();
+      const logCu = current.dailyLog[today];
+      const ganCo = (moi: ItemProgress) => coGoiY ? danhDauTroGiup(moi, today) : moi;
+      if (anh && phien === anh.phien && p.history === anh.sau.history && p.doneDate === today && (logCu || p.history.at(-1)?.lapLai)) {
+        if (p.history.at(-1)?.result === result) return current;
+        const { moi, ngay } = suaLuot(anh.truoc, p, result, logCu ?? { reviewed: 0, correct: 0, wrong: 0, bySubject: {} });
+        const next = withProgress(current, id, () => ganCo(moi));
+        banChup.set(id, { ...anh, sau: next.progress[id]! });
+        return logCu ? { ...next, dailyLog: { ...current.dailyLog, [today]: ngay } } : next;
+      }
+      const next = withProgress(current, id, () => ganCo(applyReview(p, result, today)));
+      const sau = next.progress[id]!;
+      if (phien) banChup.set(id, { truoc: p, sau, phien });
+      else banChup.delete(id);
+      if (sau.history.at(-1)?.lapLai) return next;
+
+      const log = current.dailyLog[today] ?? {
+        reviewed: 0,
+        correct: 0,
+        wrong: 0,
+        bySubject: {},
+      };
+      const subject = item?.subject;
+
+      return {
+        ...next,
+        dailyLog: {
+          ...next.dailyLog,
+          [today]: {
+            reviewed: log.reviewed + 1,
+            correct: log.correct + (result === "correct" ? 1 : 0),
+            wrong: log.wrong + (result === "wrong" ? 1 : 0),
+            bySubject: subject
+              ? { ...log.bySubject, [subject]: (log.bySubject[subject] ?? 0) + 1 }
+              : log.bySubject,
+          },
+        },
+      };
+    });
+  };
+  return {
+    review,
+    suaCham: review,
+    doiTroGiup(id, phien, bat) {
+      const anh = banChup.get(id);
+      if (!anh || anh.phien !== phien) return;
+      update((current) => {
+        const p = current.progress[id];
+        const today = todayISO();
+        const log = current.dailyLog[today];
+        if (!log || p?.history !== anh.sau.history || p.doneDate !== today) return current;
+        const cuoi = p.history.at(-1);
+        if (cuoi?.result !== "correct" || cuoi.lapLai || !!cuoi.troGiup === bat) return current;
+        const moi = bat ? danhDauTroGiup(p, today) : suaLuot(anh.truoc, p, "correct", log).moi;
+        const next = withProgress(current, id, () => ({ ...moi, reviewedAt: new Date().toISOString() }));
+        banChup.set(id, { ...anh, sau: next.progress[id]! });
+        return next;
+      });
+    },
+  };
 }
 
 export function useStore(): Store {
@@ -279,54 +357,7 @@ export function useStore(): Store {
 
   /* ---------------- các hành động ---------------- */
 
-  const banChup = useRef(new Map<string, { truoc: ItemProgress; sau: ItemProgress; phien: symbol }>());
-  const review = useCallback(
-    (id: string, result: "correct" | "wrong", phien?: symbol) => {
-      const anh = banChup.current.get(id);
-      update((current) => {
-        const today = todayISO();
-        const item = itemById.get(id);
-        const p = current.progress[id] ?? emptyProgress();
-        const logCu = current.dailyLog[today];
-        if (anh && phien === anh.phien && p.history === anh.sau.history && p.doneDate === today && (logCu || p.history.at(-1)?.lapLai)) {
-          if (p.history.at(-1)?.result === result) return current;
-          const { moi, ngay } = suaLuot(anh.truoc, p, result, logCu ?? { reviewed: 0, correct: 0, wrong: 0, bySubject: {} });
-          const next = withProgress(current, id, () => moi);
-          banChup.current.set(id, { ...anh, sau: next.progress[id]! });
-          return logCu ? { ...next, dailyLog: { ...current.dailyLog, [today]: ngay } } : next;
-        }
-        const next = withProgress(current, id, () => applyReview(p, result, today));
-        const sau = next.progress[id]!;
-        if (phien) banChup.current.set(id, { truoc: p, sau, phien });
-        else banChup.current.delete(id);
-        if (sau.history.at(-1)?.lapLai) return next;
-
-        const log = current.dailyLog[today] ?? {
-          reviewed: 0,
-          correct: 0,
-          wrong: 0,
-          bySubject: {},
-        };
-        const subject = item?.subject;
-
-        return {
-          ...next,
-          dailyLog: {
-            ...next.dailyLog,
-            [today]: {
-              reviewed: log.reviewed + 1,
-              correct: log.correct + (result === "correct" ? 1 : 0),
-              wrong: log.wrong + (result === "wrong" ? 1 : 0),
-              bySubject: subject
-                ? { ...log.bySubject, [subject]: (log.bySubject[subject] ?? 0) + 1 }
-                : log.bySubject,
-            },
-          },
-        };
-      });
-    },
-    [update],
-  );
+  const chamBai = useMemo(() => taoChamBai(update), [update]);
 
   /* ---------------- ghi chú ---------------- */
 
@@ -596,29 +627,10 @@ export function useStore(): Store {
   );
 
   const ghiLuyenTinh = useCallback(
-    (dangId: string, dung: boolean) =>
+    (dangId: string, dung: boolean, coGoiY: boolean) =>
       update((current) => {
-        const cu = current.luyenTinh?.[dangId] ?? {
-          lam: 0,
-          dung: 0,
-          lanCuoi: "",
-          chuoi: 0,
-          chuoiMax: 0,
-        };
-        const chuoi = dung ? cu.chuoi + 1 : 0;
-        const moi: AppData = {
-          ...current,
-          luyenTinh: {
-            ...(current.luyenTinh ?? {}),
-            [dangId]: {
-              lam: cu.lam + 1,
-              dung: cu.dung + (dung ? 1 : 0),
-              lanCuoi: todayISO(),
-              chuoi,
-              chuoiMax: Math.max(cu.chuoiMax, chuoi),
-            },
-          },
-        };
+        const luot = ghiLuotTinh(current.luyenTinh[dangId], dung, coGoiY, todayISO());
+        const moi = { ...current, luyenTinh: { ...current.luyenTinh, [dangId]: luot } };
         return congHoatDong(moi, { tinhLam: 1, tinhDung: dung ? 1 : 0 });
       }),
     [update],
@@ -662,8 +674,16 @@ export function useStore(): Store {
     saveState,
     justEarned,
     clearJustEarned,
-    review,
-    suaCham: review,
+    ...chamBai,
+    themSoLoi(input) {
+      // Sinh mã một lần ngoài hàm cập nhật để nút hoàn tác luôn trỏ đúng mục.
+      const muc = so.themSoLoi(data!, input, new Date().toISOString()).soLoi.at(-1)!;
+      update((cu) => ({ ...cu, updatedAt: muc.updatedAt, soLoi: [...(cu.soLoi ?? []), muc] }));
+      return muc.id;
+    },
+    suaSoLoi: (id, ghiChu) => update((cu) => so.suaSoLoi(cu, id, { ghiChu }, new Date().toISOString())),
+    danhDauDaSua: (id, daSua) => update((cu) => so.danhDauDaSua(cu, id, daSua ? todayISO() : null, new Date().toISOString())),
+    xoaSoLoi: (id) => update((cu) => so.xoaSoLoi(cu, id, new Date().toISOString())),
     addNote,
     setNoteText,
     removeNote,

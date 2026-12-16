@@ -42,6 +42,65 @@ console.log("Chấm bài OK · sửa lượt, ôn lặp, XP, câu hỏi hiểu."
 
 async function kiemTra() {
   Object.assign(globalThis, { window: {} });
+  const { taoChamBai } = await import("../src/state/useStore");
+  const { items } = await import("../src/lib/catalog");
+  const id = items[0]!.id;
+  const phien = Symbol();
+  let so = emptyAppData();
+  so.progress[id] = truoc;
+  const gocSo = so;
+  let soLan = 0;
+  const { review, doiTroGiup } = taoChamBai(doi => { so = doi(so); soLan++; });
+  const ketQua = () => {
+    const p = so.progress[id]!;
+    return { xp: tinhXp(so).tong, log: so.dailyLog, history: p.history, hen: p.nextReview, cap: p.srsLevel, tt: p.status };
+  };
+  review(id, "correct", phien);
+  const dung = ketQua();
+  assert.equal(dung.xp, 10);
+  doiTroGiup(id, Symbol(), true);
+  assert.deepEqual(ketQua(), dung);
+  doiTroGiup(id, phien, true);
+  const nho = ketQua();
+  assert.equal(nho.xp, 6);
+  assert.deepEqual(nho.log, dung.log);
+  assert.equal(nho.history.length, 1);
+  assert.equal(nho.history[0]?.troGiup, true);
+  doiTroGiup(id, phien, false);
+  assert.deepEqual(ketQua(), dung);
+  doiTroGiup(id, phien, true);
+  review(id, "wrong", phien, true);
+  const suaSai = ketQua();
+  assert.equal(suaSai.xp, 4);
+  review(id, "correct", phien, true);
+  assert.deepEqual(ketQua(), nho);
+  so = gocSo;
+  review(id, "wrong", Symbol());
+  assert.deepEqual(ketQua(), suaSai);
+  so = gocSo;
+  soLan = 0;
+  review(id, "correct", phien, true);
+  assert.equal(soLan, 1);
+  assert.deepEqual(ketQua(), nho);
+  const lap = Symbol();
+  review(id, "correct", lap, true);
+  doiTroGiup(id, lap, true);
+  assert.equal(ketQua().history.at(-1)?.troGiup, undefined);
+  assert.equal(ketQua().xp, 6);
+  ketQua().history.at(-1)!.troGiup = true;
+  assert.equal(ketQua().xp, 6);
+  // Câu chọn đáp án chọn lại sau khi đã thấy đáp án (useChamCau gửi không kèm phiên):
+  // thêm một lượt lặp 0 XP, lượt sai đầu tiên giữ nguyên.
+  so = gocSo;
+  const soLuotGoc = gocSo.progress[id]!.history.length;
+  review(id, "wrong", Symbol());
+  review(id, "correct", undefined);
+  assert.equal(so.progress[id]!.history.length, soLuotGoc + 2);
+  assert.equal(so.progress[id]!.history.at(-2)?.result, "wrong");
+  assert.equal(so.progress[id]!.history.at(-1)?.lapLai, true);
+  assert.equal(ketQua().xp, 4);
+  console.log("Trợ giúp OK · bật, tắt, sửa chấm, cùng phiên, XP và sổ ngày, chọn lại câu có đáp án.");
+
   const { chonSau, monMacDinh } = await import("../src/lib/kiem-tra-6");
   const { HOC } = await import("../src/lib/hoc");
   const { coDapAn } = await import("../src/components/ChonDapAn");
@@ -65,6 +124,13 @@ async function kiemTra() {
   assert.equal(ds[0]?.id, may[3]!.id);
   assert(ds.every((c) => c.loai === "tinh" && !c.muc.startsWith("GOC")));
   assert.equal(new Set(ds.map((c) => c.loai === "tinh" && c.bai.seed)).size, 6);
+  data.luyenTinh[may[2]!.id] = { ...td, henLamLai: ngay };
+  assert.equal(tinh()[0]?.id, may[2]!.id);
+  data.luyenTinh = { a: td };
+  assert.equal(tinhXp(data).tong, 24);
+  data.luyenTinh.a = { ...td, dungGoiY: 1 };
+  assert.equal(tinhXp(data).tong, 19);
+  assert.equal(tinhXp(data).nguon.find(n => n.id === "tinh-goi-y")?.xp, 4);
   data.luyenTinh = {};
   for (const b of HOC.buoi) data.hocSach[b.ma] = {
     xong: ngay, updatedAt: b.ma === "R01" ? ngay : "2026-11-01", hieu: [], danhGia: 0, ghiChu: "", phut: 0,

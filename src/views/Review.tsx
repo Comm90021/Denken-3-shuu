@@ -12,6 +12,8 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { SoLoi, useChamCau } from "../components/SoLoi";
+import { soLoiDangMo } from "../lib/so-loi";
 import { Ic } from "../components/ui/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -39,7 +41,7 @@ import { platform } from "../platform";
 import { topicVi } from "../lib/vi";
 
 import { t, t2 } from "../lib/chu";
-type Mode = "due" | "wrong" | "fresh" | "starred" | "topic" | "mistakes";
+type Mode = "due" | "wrong" | "fresh" | "starred" | "topic" | "mistakes" | "soLoi" | "lamLai";
 
 /** Yêu cầu mở thẳng một chủ đề, gửi từ trang Hôm nay hoặc từ bảng phân tích bài thi. */
 export interface TopicFocus {
@@ -133,13 +135,15 @@ export default function Review({
    * đúng lúc bạn còn đang ghi chú dở. Giữ nguyên danh sách thì chấm xong vẫn ở
    * lại bài đó, và quay lại bài trước lúc nào cũng được.
    */
+  const [cauLoi, chonCauLoi] = useState<CatalogItem>();
+  const { cham, tuyChon } = useChamCau(store, phien);
   const [queue, setQueue] = useState<CatalogItem[]>(() =>
     buildQueue(data, view.dueToday > 0 ? "due" : "fresh", "all", "all", new Set(), mistakes),
   );
 
   useEffect(() => {
     setGraded({});
-    setQueue(buildQueue(data, mode, subject, topic, stars, mistakes));
+    setQueue(mode === "soLoi" ? [] : mode === "lamLai" && cauLoi ? [cauLoi] : buildQueue(data, mode, subject, topic, stars, mistakes));
     setCursor(0);
     // `data` cố tình không nằm trong danh sách phụ thuộc — xem ghi chú ở `queue`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -212,8 +216,7 @@ export default function Review({
       setPractice((current) => ({ ...current, [item.id]: result }));
       return;
     }
-    if (coDapAn(item)) store.review(item.id, result);
-    else store.suaCham(item.id, result, phien);
+    cham(item.id, result);
     setGraded((current) => ({ ...current, [item.id]: result }));
     if (!graded[item.id]) setDone((count) => count + 1);
   };
@@ -305,13 +308,16 @@ export default function Review({
               />{" "}
               {t2("Đánh dấu sao ({n})", { n: soSao })}
             </button>
+            <button className={"chip sl-mode" + (mode === "soLoi" ? " on" : "")} onClick={() => setMode("soLoi")}>
+              {t2("Sổ lỗi ({n})", { n: soLoiDangMo(data).length })}
+            </button>
           </div>
           <div className="small muted nowrap">
             {t("Đã ôn hôm nay:")} <strong>{view.today.reviewed}</strong>/{view.today.goal}
           </div>
         </div>
 
-        {mode === "topic" ? (
+        {mode === "soLoi" || mode === "lamLai" ? null : mode === "topic" ? (
           <div className="callout" style={{ marginTop: 12 }}>
             <div className="row between wrap" style={{ gap: 10 }}>
               <div style={{ minWidth: 0 }}>
@@ -403,7 +409,7 @@ export default function Review({
             {t("Gồm câu từng sai hôm nay, kể cả câu đã sửa đúng và câu sai hoặc bỏ trống khi thi thử.")}
           </div>
         )}
-        {!extra && done > 0 && (
+        {mode !== "soLoi" && !extra && done > 0 && (
           <div className="queue-progress" style={{ marginTop: 14 }}>
             <span className="nowrap">{t2("Phiên này: {n} lượt", { n: done })}</span>
             <Bar
@@ -424,7 +430,11 @@ export default function Review({
         )}
       </div>
 
-      {!item ? (
+      {mode === "soLoi" ? <SoLoi store={store} lamLai={cau => {
+        chonCauLoi(cau);
+        setMode("lamLai");
+        head.current?.closest(".pane")?.scrollTo({ top: 0 });
+      }} /> : !item ? (
         <div className="card">
           {mode === "topic" ? (
             <Empty icon={Search} title={t("Chủ đề này chưa có bài nào")}>
@@ -526,6 +536,7 @@ export default function Review({
 
             <div className="small dim">{levelLabel(progress?.srsLevel ?? 0)}</div>
 
+            {tuyChon(item.id, justGraded, extra)}
             {coDapAn(item) ? (
               /* `key` để đổi bài là ô chọn trắng lại. Thiếu nó thì đáp án vừa
                  chọn ở bài trước dính sang bài sau. */
@@ -559,7 +570,7 @@ export default function Review({
                 {t("Đã ghi nhận")}{" "}
                 <strong>{justGraded === "correct" ? t("làm đúng") : t("làm sai")}</strong>{" "}
                 {justGraded === "correct"
-                  ? progress?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
+                  ? progress?.history.at(-1)?.troGiup ? t("và hẹn tự làm lại ngày mai.") : progress?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
                   : t("và đưa bài về cấp 1.")}{" "}
                 {t("Vẫn đang ở bài này — cứ ghi chú thoải mái, chuyển bài lúc nào là quyền của bạn.")}
                 {/* Chỉ bài tự khai mới chấm lại được. Bài chọn đáp án thì khoá

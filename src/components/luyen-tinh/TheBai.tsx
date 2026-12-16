@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from "react";
+import { GhiLoi } from "../SoLoi";
 import { Eye, EyeOff, Languages, ListChecks, PenLine, Shuffle, Sparkles, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
 import { t, t2 } from "../../lib/chu";
 import { chucMung } from "../../lib/vui-bus";
@@ -16,6 +17,7 @@ export default function TheBai({
   kieu,
   setKieu,
   onDangKhac,
+  denHan,
   hatBanDau,
 }: {
   dang: Dang;
@@ -23,6 +25,7 @@ export default function TheBai({
   kieu: KieuTraLoi;
   setKieu: (k: KieuTraLoi) => void;
   onDangKhac: () => void;
+  denHan: boolean;
   hatBanDau?: number;
 }) {
   // Mỗi dạng một hạt giống; đổi dạng thì bốc hạt mới (hoặc dùng hạt được truyền vào).
@@ -65,9 +68,8 @@ export default function TheBai({
     if (bai.phuongAn && kieu === "trac") dung = n.viTri === bai.phuongAn.dung;
     else dung = chamDapAn(bai.loiGiai, n.nhap, dang.saiSo);
     setNop({ ...n, dung, khoaSeed: bai.seed });
-    if (nho) return;
-    store.ghiLuyenTinh(dang.id, dung);
-    if (dung) chucMung({ loai: "tinh-dung", xp: 12, tieuDe: t("Chính xác!") });
+    store.ghiLuyenTinh(dang.id, dung, !!nho);
+    if (dung) chucMung({ loai: "tinh-dung", xp: nho ? 7 : 12, tieuDe: t("Chính xác!") });
     else chucMung({ loai: "tinh-sai", xp: 3 });
   };
 
@@ -80,6 +82,7 @@ export default function TheBai({
     );
   }
 
+  const khoa = denHan && !daNop && !nho;
   const kieuDung: KieuTraLoi = kieu === "trac" && bai.phuongAn ? "trac" : "nhap";
 
   return (
@@ -122,17 +125,25 @@ export default function TheBai({
         </div>
       )}
 
+      {daNop && (!daNop.dung || nho) && <GhiLoi store={store} dangId={dang.id} />}
+      {khoa && <div className="lt-ghi-chu">
+        {t("Tự làm trước — nộp xong mới mở gợi ý")}{" "}
+        <button className="btn xs ghost" onClick={() => {
+          setTroGiup({ id: dang.id, seed: seedHienTai, so: goiY.length ? 1 : 0 });
+          if (!goiY.length) setHienGiai(true);
+        }}>{t("Vẫn mở gợi ý")}</button>
+      </div>}
       {nho && <div className="lt-ghi-chu" role="status">
         {nho.so > 0 && <ol className="lt-buoc">{goiY.slice(0,nho.so).map((s,i) => <li key={i}>{s}</li>)}</ol>}
-        {t("Lượt có trợ giúp, không tính XP hoặc chuỗi tự giải. Đổi số để tự làm lại.")}
+        {t("Lượt có trợ giúp. Sau khi nộp, bạn sẽ được hẹn tự làm lại vào ngày mai.")}
       </div>}
       <div className="btn-row lt-hanh-dong">
         {!daNop && !hienGiai && (nho?.so ?? 0) < goiY.length && (
-          <button type="button" className="btn" onClick={() => setTroGiup({id:dang.id,seed:seedHienTai,so:(nho?.so ?? 0)+1})}>
+          <button type="button" className="btn" disabled={khoa} onClick={() => setTroGiup({id:dang.id,seed:seedHienTai,so:(nho?.so ?? 0)+1})}>
             {nho?.so ? t("Gợi ý tiếp") : t("Gợi ý từng bước")}
           </button>
         )}
-        <button type="button" className="btn" onClick={() => {
+        <button type="button" className="btn" disabled={khoa} onClick={() => {
           if (!daNop && !nho) setTroGiup({id:dang.id,seed:seedHienTai,so:0});
           setHienGiai((v) => !v);
         }}>

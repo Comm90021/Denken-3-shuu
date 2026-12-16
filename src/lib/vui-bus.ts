@@ -49,6 +49,8 @@ export type TabDich =
 export interface DiToi {
   kiemTra?: import("./types").SubjectKey;
   tab: TabDich;
+  ids?: string[];
+  tieuDe?: string;
   /** Học sách: mở chi tiết buổi này. */
   buoi?: string;
   /** Học sách / Luyện tính: cuộn tới / lọc theo mục sách này ("KIKAI-1-3"). */

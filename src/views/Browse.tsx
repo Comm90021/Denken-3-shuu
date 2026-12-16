@@ -16,6 +16,8 @@ import {
 import { Ic, type IconType } from "../components/ui/icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { usePaneActive } from "../components/KeepAlive";
+import { useChamCau } from "../components/SoLoi";
 import { ChonDapAn, coDapAn } from "../components/ChonDapAn";
 import ItemDetail from "../components/ItemDetail";
 import { Empty, Stars, StatusPill, openLink } from "../components/ui";
@@ -88,6 +90,16 @@ export default function Browse({
 
   // Bộ lọc theo sách (chương > mục > dạng) và loại câu. "all" = không lọc.
   const phienCham = useMemo(() => Symbol(), [selected]);
+  const { cham, tuyChon } = useChamCau(store, phienCham);
+  // Màn này vẫn được giữ khi sang tab khác: tắt phím tắt chọn đáp án lúc bị ẩn,
+  // không thì bấm số ở Ôn tập chấm luôn câu đang mở ở đây.
+  const dangHien = usePaneActive();
+  useEffect(() => setDaCham({}), [phienCham]);
+  function ghi(id: string, kq: "correct" | "wrong") {
+    cham(id, kq);
+    setDaCham({ [id]: kq });
+  }
+  const [phan, datPhan] = useState<{ ids: Set<string>; ten: string; khoiPhuc(): void }>();
   const [maBuoi, setMaBuoi] = useState<string | null>(null);
   const [chuong, setChuong] = useState("all");
   const [mucSach, setMucSach] = useState("all");
@@ -107,6 +119,7 @@ export default function Browse({
   // Sidebar bấm sang một môn: nhận môn đó rồi trả lại quyền điều khiển cho view.
   useEffect(() => {
     if (initialSubject !== "all") {
+      datPhan(undefined);
       datMon(initialSubject);
       onSubjectHandled();
     }
@@ -118,7 +131,18 @@ export default function Browse({
       ngheDiToi((d) => {
         const buoi = d.buoi ? timBuoi(d.buoi) : undefined;
         const muc = d.muc ? timMuc(d.muc) : undefined;
-        if (buoi?.loai === "hoc") {
+        if (d.ids) {
+          // Giữ bộ lọc ban đầu kể cả khi mở liên tiếp nhiều đoạn trên bản đồ.
+          const khoiPhuc = phan?.khoiPhuc ?? (() => {
+            setSubject(subject); setTopic(topic); setMaBuoi(maBuoi);
+            setChuong(chuong); setMucSach(mucSach); setDangSach(dangSach);
+            setLoaiCau(loaiCau); setStatus(status); setStars(stars);
+            setQuery(query); setSelected(selected);
+          });
+          datPhan({ ids: new Set(d.ids), ten: d.tieuDe ?? t("Bản đồ chương"), khoiPhuc });
+          datMon("all");
+          scroller.current?.closest(".pane")?.scrollTo({ top: 0 });
+        } else if (buoi?.loai === "hoc") {
           setSubject(buoi.mon);
           setMaBuoi(buoi.ma);
           setChuong(buoi.chuong);
@@ -133,6 +157,7 @@ export default function Browse({
         } else {
           return;
         }
+        if (!d.ids) datPhan(undefined);
         setTopic("all");
         setLoaiCau("all");
         setStatus("all");
@@ -140,14 +165,14 @@ export default function Browse({
         setQuery("");
         setSelected(null);
       }, "browse"),
-    [],
+    [phan, subject, topic, maBuoi, chuong, mucSach, dangSach, loaiCau, status, stars, query, selected],
   );
 
   const topics = subject === "all" ? [] : topicsBySubject[subject];
   const chuongs = subject === "all" ? [] : chuongCuaMon(subject);
   const cacMuc = chuong === "all" ? [] : mucCuaChuong(chuong);
   const mucDangChon = cacMuc.find((m) => m.id === mucSach) ?? null;
-  const source = maBuoi ? cauCuaBuoi(maBuoi) : items;
+  const source = useMemo(() => phan ? items.filter(c => phan.ids.has(c.id)) : maBuoi ? cauCuaBuoi(maBuoi) : items, [phan, maBuoi]);
 
   const filtered = useMemo(() => {
     const coLocSach =
@@ -200,7 +225,7 @@ export default function Browse({
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
     setScrollTop(0);
-  }, [subject, topic, status, stars, query, maBuoi, chuong, mucSach, dangSach, loaiCau]);
+  }, [phan, subject, topic, status, stars, query, maBuoi, chuong, mucSach, dangSach, loaiCau]);
 
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const visibleCount = Math.ceil(viewport / ROW_HEIGHT) + OVERSCAN * 2;
@@ -238,6 +263,9 @@ export default function Browse({
 
   return (
     <div className="container">
+      {phan && <button className="chip on bd-loc" onClick={() => { phan.khoiPhuc(); datPhan(undefined); }}>
+        {t2("Đang lọc: {tieuDe} ({n} câu) ✕", { tieuDe: phan.ten, n: phan.ids.size })}
+      </button>}
       {/* Bộ lọc */}
       <div className="card">
         <div className="row wrap" style={{ gap: 10, marginBottom: 12 }}>
@@ -266,7 +294,7 @@ export default function Browse({
             </button>
           )}
           <div className="small muted nowrap">
-            <strong>{filtered.length}</strong> {t2("/ {tong} bài", { tong: source.length })}
+            <strong className="bd-dem">{filtered.length}</strong> {t2("/ {tong} bài", { tong: source.length })}
           </div>
         </div>
 
@@ -491,15 +519,13 @@ export default function Browse({
               hệt màn Ôn tập. Đặt sau `ItemDetail` như bản trước là nó bị đẩy
               xuống dưới cả ghi chú, link và đính kèm: mở bài ra không thấy chỗ
               trả lời, phải cuộn đi tìm. */}
+          {tuyChon(selectedItem.id, daCham[selectedItem.id])}
           {coDapAn(selectedItem) && (
             <ChonDapAn
               key={selectedItem.id}
               item={selectedItem}
-              onCham={(result) => {
-                store.review(selectedItem.id, result);
-                setDaCham((truoc) => ({ ...truoc, [selectedItem.id]: result }));
-              }}
-              banPhim
+              onCham={(result) => ghi(selectedItem.id, result)}
+              banPhim={dangHien}
             />
           )}
 
@@ -510,7 +536,8 @@ export default function Browse({
                 {daCham[selectedItem.id] === "correct" ? t("làm đúng") : t("làm sai")}
               </strong>{" "}
               {daCham[selectedItem.id] === "correct"
-                ? data.progress[selectedItem.id]?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
+                ? data.progress[selectedItem.id]?.history.at(-1)?.troGiup ? t("và hẹn tự làm lại ngày mai.")
+                : data.progress[selectedItem.id]?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
                 : t("và đưa bài về cấp 1.")}
             </div>
           )}
@@ -526,13 +553,13 @@ export default function Browse({
               <>
                 <button
                   className="btn success sm"
-                  onClick={() => store.suaCham(selectedItem.id, "correct", phienCham)}
+                  onClick={() => ghi(selectedItem.id, "correct")}
                 >
                   <Ic i={Check} /> {t("Ghi nhận làm đúng")}
                 </button>
                 <button
                   className="btn danger sm"
-                  onClick={() => store.suaCham(selectedItem.id, "wrong", phienCham)}
+                  onClick={() => ghi(selectedItem.id, "wrong")}
                 >
                   <Ic i={XCircle} /> {t("Ghi nhận làm sai")}
                 </button>
@@ -541,7 +568,7 @@ export default function Browse({
             <span className="spacer" />
             <button
               className="btn ghost sm"
-              onClick={() => store.resetItem(selectedItem.id)}
+              onClick={() => { setDaCham({}); store.resetItem(selectedItem.id); }}
               title={t("Xoá trạng thái và lịch ôn, giữ nguyên ghi chú và link tham khảo")}
             >
               <Ic i={RotateCcw} /> {t("Đặt lại tiến độ")}

@@ -2,6 +2,7 @@
 import {
   BookOpen, Check, CheckCircle2, ExternalLink, Flame, LifeBuoy, Pause, Play, RotateCcw, ThumbsDown, ThumbsUp, X,
 } from "lucide-react";
+import { useChamCau } from "../SoLoi";
 import { useEffect, useRef, useState } from "react";
 import { itemById } from "../../lib/catalog";
 import { t, t2 } from "../../lib/chu";
@@ -285,6 +286,9 @@ function HangTrang({ nhan, ds, mo }: { nhan: string; ds: TrangSo[]; mo(tr: numbe
 
 function DeNghi({ store, id }: { store: Store; id: string }) {
   const phienCham = useRef(Symbol());
+  const { cham, tuyChon } = useChamCau(store, phienCham.current);
+  const [ket, datKet] = useState<"correct" | "wrong">();
+  const ghi = (k: "correct" | "wrong") => { cham(id, k); datKet(k); };
   const it = itemById.get(id);
   if (!it || !store.data) return <div className="hs-nho">{id}</div>;
   const tt = statusOf(store.data, id);
@@ -303,13 +307,14 @@ function DeNghi({ store, id }: { store: Store; id: string }) {
         <button className="btn xs" onClick={() => void platform.openExternal(it.url)}>
           <ExternalLink size={12} /> denken-ou
         </button>
-        <button className="btn xs success" onClick={() => store.suaCham(id, "correct", phienCham.current)}>
+        <button className="btn xs success" onClick={() => ghi("correct")}>
           <ThumbsUp size={12} /> {t("Đúng")}
         </button>
-        <button className="btn xs danger" onClick={() => store.suaCham(id, "wrong", phienCham.current)}>
+        <button className="btn xs danger" onClick={() => ghi("wrong")}>
           <ThumbsDown size={12} /> {t("Sai")}
         </button>
       </div>
+      {tuyChon(id, ket)}
     </div>
   );
 }

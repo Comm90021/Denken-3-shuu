@@ -1,4 +1,5 @@
 import { coDapAn } from "../components/ChonDapAn";
+import { canLamLai } from "./lam-lai";
 import { items } from "./catalog";
 import { HOC, tenDang, timBuoi, timMuc } from "./hoc";
 import { kyGanNhat } from "./on-hom-nay";
@@ -28,10 +29,11 @@ function xep<T>(ds: T[], diem: (x: T) => number, boc: () => number) {
 export function chonSau(data: AppData, mon: SubjectKey, ngay: string, trac: boolean, boc: () => number): CauKiemTra[] {
   const daHoc = new Set(HOC.buoi.filter((b) => data.hocSach[b.ma]?.xong).flatMap((b) => b.muc.map((m) => m.id)));
   const daTinh = TAT_CA_DANG.filter((d) => daHoc.has(d.muc) || (data.luyenTinh[d.id]?.lam ?? 0) > 0);
+  const denHan = new Set(canLamLai(data, ngay));
   const diemTinh = (d: Dang) => {
     const p = data.luyenTinh[d.id];
     if (!p) return 0.5;
-    return (p.dung + 1) / (p.lam + 2) - (p.lam && !p.chuoi ? 0.2 : 0)
+    return (denHan.has(d.id) ? -2 : 0) + (p.dung + 1) / (p.lam + 2) - (p.lam && !p.chuoi ? 0.2 : 0)
       - (p.lanCuoi && daysBetween(p.lanCuoi, ngay) > 7 ? 0.1 : 0);
   };
   const dang = xep(daTinh.filter((d) => timMuc(d.muc)?.mon === mon), diemTinh, boc).slice(0, 3);
