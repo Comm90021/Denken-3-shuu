@@ -28,6 +28,9 @@
  * nhất mỗi bài, dựng lại là mất sạch thống kê cũ.
  */
 
+import { SCHEMA_VERSION } from "./defaults";
+import { ngayHopLe } from "./normalise";
+import { todayISO } from "./srs";
 import type {
   AppData,
   BuoiTienDo,
@@ -38,7 +41,6 @@ import type {
   LuyenTinhDang,
   Settings,
   SubjectKey,
-  ThiThang,
 } from "./types";
 
 export interface MergeReport {
@@ -378,6 +380,14 @@ function mergeHoatDong(
   return out;
 }
 
+/** Lịch đi cả cặp. Làm sau có thể đã hết hẹn, cùng ngày thì giữ hẹn gần nhất. */
+function benGiuLich(a: LuyenTinhDang, b: LuyenTinhDang): LuyenTinhDang {
+  if (a.lanCuoi !== b.lanCuoi) return a.lanCuoi > b.lanCuoi ? a : b;
+  if (!a.henLamLai) return b;
+  if (!b.henLamLai) return a;
+  return a.henLamLai < b.henLamLai ? a : b;
+}
+
 /**
  * Luyện tính: lam/dung/chuoiMax lấy max (chỉ tăng). `chuoi` là trạng thái hiện
  * tại nên theo bên làm gần nhất (`lanCuoi` lớn hơn); bằng nhau lấy max.
@@ -398,29 +408,41 @@ function mergeLuyenTinh(
     }
     const chuoi =
       a.lanCuoi > b.lanCuoi ? a.chuoi : b.lanCuoi > a.lanCuoi ? b.chuoi : Math.max(a.chuoi, b.chuoi);
-    out[id] = {
+    const dang: LuyenTinhDang = {
       lam: Math.max(a.lam, b.lam),
       dung: Math.max(a.dung, b.dung),
       lanCuoi: a.lanCuoi > b.lanCuoi ? a.lanCuoi : b.lanCuoi,
       chuoi,
       chuoiMax: Math.max(a.chuoiMax, b.chuoiMax, chuoi),
     };
+    for (const k of ["tuLam", "dungGoiY", "moGoiY"] as const) {
+      const n = Math.max(a[k] ?? 0, b[k] ?? 0);
+      if (n) dang[k] = n;
+    }
+    for (const k of ["lamLai1", "lamLai7"] as const) {
+      const lan = Math.max(a[k]?.[0] ?? 0, b[k]?.[0] ?? 0);
+      if (lan) dang[k] = [lan, Math.max(a[k]?.[1] ?? 0, b[k]?.[1] ?? 0)];
+    }
+    const lich = benGiuLich(a, b);
+    if (lich.henLamLai) dang.henLamLai = lich.henLamLai;
+    if (lich.chang) dang.chang = lich.chang;
+    out[id] = dang;
   }
   return out;
 }
 
 /** Hợp theo id; bên `updatedAt` mới hơn thắng, kể cả bia mộ `daXoa`. */
-function mergeThiThang(
-  local: ThiThang[] | undefined,
-  remote: ThiThang[] | undefined,
-): ThiThang[] {
-  const out = new Map<string, ThiThang>();
+function gopTheoId<T extends { id: string; updatedAt: string }>(
+  local: T[] | undefined,
+  remote: T[] | undefined,
+): T[] {
+  const out = new Map<string, T>();
   for (const k of [...(remote ?? []), ...(local ?? [])]) {
     const cur = out.get(k.id);
     // Bằng nhau thì giữ bản đã có (của máy kia), lần sau hai bên sẽ giống nhau.
     if (!cur || newer(k.updatedAt, cur.updatedAt)) out.set(k.id, k);
   }
-  return [...out.values()].sort((a, b) => a.tu.localeCompare(b.tu) || a.id.localeCompare(b.id));
+  return [...out.values()];
 }
 
 /* ------------------------------------------------------------------ */
@@ -446,7 +468,7 @@ export function mergeData(
   const hasBase = base !== null;
 
   const data: AppData = {
-    schemaVersion: Math.max(local.schemaVersion, remote.schemaVersion),
+    schemaVersion: Math.max(SCHEMA_VERSION, local.schemaVersion, remote.schemaVersion),
     // Ngày tạo sổ là ngày sớm nhất trong hai máy.
     createdAt:
       local.createdAt < remote.createdAt ? local.createdAt : remote.createdAt,
@@ -471,7 +493,11 @@ export function mergeData(
     hocSach: mergeHocSach(local.hocSach, remote.hocSach),
     hoatDong: mergeHoatDong(local.hoatDong, remote.hoatDong),
     luyenTinh: mergeLuyenTinh(local.luyenTinh, remote.luyenTinh),
-    thiThang: mergeThiThang(local.thiThang, remote.thiThang),
+    thiThang: gopTheoId(local.thiThang, remote.thiThang)
+      .sort((a, b) => a.tu.localeCompare(b.tu) || a.id.localeCompare(b.id)),
+    soLoi: gopTheoId(local.soLoi, remote.soLoi)
+      .sort((a, b) => a.taoLuc.localeCompare(b.taoLuc) || a.id.localeCompare(b.id)),
+    batDauTuLam: [local.batDauTuLam, remote.batDauTuLam].filter(ngayHopLe).sort()[0] ?? todayISO(),
   };
 
   return { data, report };

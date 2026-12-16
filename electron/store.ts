@@ -23,7 +23,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 
 import seed from "../src/data/seed.json";
-import { DEFAULT_SETTINGS, SCHEMA_VERSION, THI_THANG_MAU } from "../src/lib/defaults";
+import { emptyAppData, SCHEMA_VERSION, THI_THANG_MAU } from "../src/lib/defaults";
 import { emptyProgress, normalise as normaliseData } from "../src/lib/normalise";
 import type { AppData, ItemProgress } from "../src/lib/types";
 
@@ -77,21 +77,12 @@ function buildFromSeed(): AppData {
     progress[id] = { ...emptyProgress(), ...partial };
   }
 
-  const now = new Date().toISOString();
+  const trang = emptyAppData();
   return {
-    schemaVersion: SCHEMA_VERSION,
-    createdAt: now,
-    updatedAt: now,
-    settings: { ...DEFAULT_SETTINGS },
+    ...trang,
     progress,
-    dailyLog: {},
-    badges: {},
-    examResults: [],
-    hocSach: {},
-    hoatDong: {},
-    luyenTinh: {},
     // Máy mới tinh cũng có lịch thi tháng mẫu, giống sổ cũ được di trú lên v7.
-    thiThang: THI_THANG_MAU.map((k) => ({ ...k, updatedAt: now })),
+    thiThang: THI_THANG_MAU.map((k) => ({ ...k, updatedAt: trang.updatedAt })),
   };
 }
 
