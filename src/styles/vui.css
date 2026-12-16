@@ -150,12 +150,13 @@
 .vui-chip-thanh i { display: block; height: 100%; background: #ffd60a; }
 
 /* ---- thẻ ---- */
-.vui-khoi { display: flex; flex-direction: column; gap: 14px; }
+.vui-khoi { display: flex; flex-direction: column; gap: 12px; container-type: inline-size; }
 .vui-luoi {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 12px;
 }
+.vui-luoi > * { min-width: 0; overflow-wrap: anywhere; }
 .vui-the {
   background: var(--surface-2, #2c2c2e);
   border-radius: 12px;
@@ -230,6 +231,115 @@
 
 /* ---- câu hỏi hiểu ---- */
 .vui-cau { margin: 0 0 6px; font-size: 14px; line-height: 1.5; }
+
+/* Hành động chính luôn nằm trên cùng. Chia cột theo bề rộng thực sau thanh bên. */
+.vui-hoc {
+  display: grid;
+  grid-template-columns: minmax(0, 2.25fr) repeat(2, minmax(164px, 1fr));
+  background: var(--surface-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.vui-hoc button, .vui-phu button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.vui-hoc button:focus-visible, .vui-phu button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: -3px;
+}
+.vui-hoc-sach {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  background: var(--blue-soft);
+}
+.vui-hoc-mo {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  padding: 15px 16px;
+}
+.vui-hoc-mo:hover, .vui-hoc-on:enabled:hover { background: var(--divider); }
+.vui-hoc-ic {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--blue);
+  color: var(--bg);
+}
+.vui-hoc-chu { flex: 1; min-width: 0; }
+.vui-hoc-nhan { display: block; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.vui-hoc-chu strong {
+  display: -webkit-box;
+  margin-top: 4px;
+  font-size: 17px;
+  line-height: 1.32;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.vui-hoc button.vui-hoc-truoc {
+  align-self: flex-start;
+  margin: -6px 14px 8px 60px;
+  padding: 5px 6px;
+  font-size: 12px;
+  color: var(--text-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vui-hoc button.vui-hoc-truoc:hover { color: var(--text); }
+.vui-hoc button.vui-hoc-on {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 15px;
+  border-left: 1px solid var(--divider);
+  color: var(--text-2);
+  font-size: 12px;
+}
+.vui-hoc button.vui-hoc-on:disabled { cursor: default; }
+.vui-hoc-on .vui-hoc-nhan, .vui-phu button { display: flex; align-items: center; gap: 7px; }
+.vui-hoc-on svg { flex-shrink: 0; }
+.vui-hoc-on strong { font-size: 24px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--text); }
+.vui-hoc-on small { font-size: 12px; }
+.vui-phu { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; }
+.vui-phu button {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 10px;
+  border-radius: var(--radius);
+}
+.vui-phu button:hover { background: var(--surface-2); color: var(--text); }
+@container (max-width: 735px) {
+  .vui-luoi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vui-luoi > :nth-child(2) { order: 1; grid-column: 1 / -1; }
+}
+@container (max-width: 610px) {
+  .vui-hoc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vui-hoc-sach { grid-column: 1 / -1; }
+  .vui-hoc button.vui-hoc-on { padding: 11px 12px; }
+  .vui-hoc button.vui-hoc-on:first-of-type { border-left: 0; }
+  .vui-hoc-chu strong { font-size: 16px; }
+  .vui-phu button { min-height: 40px; }
+}
+@container (max-width: 495px) {
+  .vui-luoi { grid-template-columns: minmax(0, 1fr); }
+  .vui-hoc-on .vui-hoc-nhan { font-size: 12px; }
+  .vui-hoc button.vui-hoc-truoc { min-height: 36px; }
+}
 
 /* ---- nút lớn "Hôm nay học gì?" ---- */
 .vui-quay-nut {

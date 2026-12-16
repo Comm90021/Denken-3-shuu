@@ -29,6 +29,7 @@ import Exam from "./views/Exam";
 import Rules from "./views/Rules";
 import Settings from "./views/Settings";
 import HocSach from "./views/HocSach";
+import { DocNhanh } from "./components/DocNhanh";
 import LuyenTinh from "./views/LuyenTinh";
 import VuiHost from "./components/vui/VuiHost";
 import LevelChip from "./components/vui/LevelChip";
@@ -330,6 +331,7 @@ export default function App() {
       {/* Bản riêng v7: các lớp phủ dùng chung, gắn một lần. */}
       <DongHoNoi store={store} />
       <BaiGiangHost store={store} />
+      <DocNhanh />
       <VuiHost store={store} />
 
       {showAbout && <About onClose={() => setShowAbout(false)} />}

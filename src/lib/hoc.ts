@@ -7,11 +7,14 @@
  */
 
 import raw from "../data/hoc/hoc.json";
-import { platform } from "../platform";
+import { moTrongApp } from "./doc-nhanh";
+import { items } from "./catalog";
+import { doiChieuHouki } from "./houki-vi";
 import type { BuoiHoc, ChuongSach, HocData, MonSach, MucSach } from "./hoc-types";
-import type { AppData, BuoiTienDo, OpResult, Settings, SubjectKey } from "./types";
+import type { AppData, BuoiTienDo, CatalogItem, OpResult, Settings, SubjectKey } from "./types";
 
-export const HOC = raw as unknown as HocData;
+const goc = raw as unknown as HocData;
+export const HOC: HocData = { ...goc, buoi: goc.buoi.map(doiChieuHouki) };
 
 export const MON_THU_TU: SubjectKey[] = ["riron", "denryoku", "kikai", "houki"];
 
@@ -82,6 +85,23 @@ export function cauCuaMuc(mucId: string, maDang?: string): string[] {
   return out;
 }
 
+// Một buổi có thể học nhiều mục, hoặc chỉ một phần của một mục dài.
+// Dùng mã buổi trong bảng gắn câu và giữ cùng thứ tự với Danh sách bài.
+let cauTheoBuoi: Map<string, CatalogItem[]> | undefined;
+export function cauCuaBuoi(ma: string): readonly CatalogItem[] {
+  if (!cauTheoBuoi) {
+    cauTheoBuoi = new Map();
+    for (const item of items) {
+      const buoi = HOC.gan[item.id]?.[2];
+      if (!buoi) continue;
+      const ds = cauTheoBuoi.get(buoi);
+      if (ds) ds.push(item);
+      else cauTheoBuoi.set(buoi, [item]);
+    }
+  }
+  return cauTheoBuoi.get(ma) ?? [];
+}
+
 /* ---------------- tiến độ ---------------- */
 
 export function daXong(hocSach: AppData["hocSach"], ma: string): boolean {
@@ -130,8 +150,9 @@ export function moTrangSach(
   mon: SubjectKey,
   ban: "jp" | "vi",
   trang: number,
+  ma?: string,
 ): Promise<OpResult> {
-  return platform.moSach(thuMucSach(settings), fileSach(mon, ban), trang);
+  return moTrongApp(thuMucSach(settings), fileSach(mon, ban), trang, ma);
 }
 
 /**
@@ -140,5 +161,5 @@ export function moTrangSach(
  */
 export function moSachTheoMa(settings: Settings, maSach: string, trang: number): Promise<OpResult> {
   const file = /\.pdf$/i.test(maSach) ? maSach : `${maSach}.pdf`;
-  return platform.moSach(thuMucSach(settings), file, trang);
+  return moTrongApp(thuMucSach(settings), file, trang);
 }

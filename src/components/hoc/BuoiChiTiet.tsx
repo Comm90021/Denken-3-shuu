@@ -1,18 +1,19 @@
-/** Bảng chi tiết một buổi học: Học 60' / Làm 30' / Chữa 30' + tự đánh giá + đồng hồ. */
+/** Bảng chi tiết một buổi học, tự đánh giá và đồng hồ. */
 import {
-  BookOpen, Check, CheckCircle2, ExternalLink, Flame, LifeBuoy, Play, RotateCcw, ThumbsDown, ThumbsUp, X,
+  BookOpen, Check, CheckCircle2, ExternalLink, Flame, LifeBuoy, Pause, Play, RotateCcw, ThumbsDown, ThumbsUp, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { itemById } from "../../lib/catalog";
 import { t, t2 } from "../../lib/chu";
 import type { TrangSo } from "../../lib/hoc-types";
-import { moTrangSach, monSach, timBuoi, timChuong } from "../../lib/hoc";
+import { cauCuaBuoi, moTrangSach, monSach, timBuoi, timChuong } from "../../lib/hoc";
 import { statusOf } from "../../lib/stats";
 import type { ItemStatus } from "../../lib/types";
 import { chucMung, diToi, moBaiGiang } from "../../lib/vui-bus";
 import { platform } from "../../platform";
-import { batDau, layDongHo } from "../../state/useDongHo";
+import { batDau, dung, layDongHo, phutBuoi, tamDung, tiepTuc, useDongHo } from "../../state/useDongHo";
 import type { Store } from "../../state/useStore";
+import { DocTiep } from "../DocNhanh";
 
 const TEN_TT: Record<ItemStatus, string> = {
   todo: "Chưa làm", correct: "Đúng", relearned: "Đã học lại", wrong: "Sai",
@@ -28,6 +29,7 @@ interface Props {
 
 export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
   const b = timBuoi(ma);
+  const dongHo = useDongHo();
   const data = store.data;
   const [loi, setLoi] = useState<string | null>(null);
   const td = data?.hocSach[ma];
@@ -55,7 +57,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
 
   const moSach = async (ban: "jp" | "vi", trang: number) => {
     setLoi(null);
-    const r = await moTrangSach(data.settings, b.mon, ban, trang);
+    const r = await moTrangSach(data.settings, b.mon, ban, trang, ma);
     if (!r.ok) {
       setLoi((r.error ?? t("Không mở được sách")) + " — " + t("hãy kiểm tra thư mục sách trong Cài đặt."));
     }
@@ -72,12 +74,31 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
     }, 600);
   };
 
-  const batDauHoc = () => {
-    batDau(ma, data.settings.phutBuoi ?? [60, 30, 30]);
+  const phien = dongHo?.ma === ma ? dongHo : null;
+  const phut = phien?.phut ?? phutBuoi(data.settings.phutBuoi);
+  const bamDongHo = () => {
+    const cu = layDongHo();
+    if (cu?.ma === ma) {
+      if (cu.chay) tamDung();
+      else tiepTuc();
+      return;
+    }
+    if (cu) {
+      const hoi = t2("Dừng đồng hồ buổi {cu} và bắt đầu buổi {moi}? Số phút đã học sẽ được lưu.", {
+        cu: cu.ma, moi: ma,
+      });
+      if (cu.chay) tamDung();
+      if (!window.confirm(hoi)) {
+        if (cu.chay) tiepTuc();
+        return;
+      }
+      dung(store.themPhutHoc);
+    }
+    batDau(ma, phut);
   };
-  const dangChay = layDongHo()?.ma === ma;
 
   const xongBuoi = () => {
+    if (layDongHo()?.ma === ma) dung(store.themPhutHoc);
     store.setBuoiXong(ma, true);
     chucMung({
       loai: "buoi", xp: 60, tieuDe: t2("Xong buổi {ma}!", { ma }),
@@ -86,7 +107,8 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
   };
 
   const trangVi = b.trangVi;
-  const cungMuc = b.muc[0]?.id;
+  // Một buổi có thể gộp nhiều mục, một mục cũng có thể chia cho nhiều buổi.
+  const soCau = b.loai === "hoc" ? cauCuaBuoi(b.ma).length : b.soDe;
 
   return (
     <div className="hs-ct">
@@ -109,7 +131,9 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
           {b.phan && <div className="hs-nho">{b.phan}</div>}
           <div className="hs-ct-hay">
             {b.hayRa >= 1 && <Flame size={14} className="hs-lua" />}
-            {t2("Hay ra {x} câu/kỳ", { x: b.hayRa })} · {t2("{y} câu 過去問 cùng mục", { y: b.soDe })}
+            {t2("Hay ra {x} câu/kỳ", { x: b.hayRa })} · {b.loai === "hoc"
+              ? t2("{y} câu 過去問 của buổi", { y: soCau })
+              : t2("{y} câu 過去問 trong chương", { y: soCau })}
           </div>
         </div>
         <button className="hs-ib" onClick={onDong} aria-label={t("Đóng")} title={t("Đóng")}><X size={18} /></button>
@@ -130,7 +154,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       )}
 
       <section className="hs-khoi">
-        <div className="hs-khoi-ten hs-chang">{t("HỌC 60'")}</div>
+        <div className="hs-khoi-ten hs-chang">{t("Học").toUpperCase()} {phut[0]}'</div>
         <div className="btn-row">
           <button className="btn sm" onClick={() => moSach("jp", b.trangJp[0])}>
             <BookOpen size={14} /> {t2("Mở sách JP tr. {a}–{b}", { a: b.trangJp[0], b: b.trangJp[1] })}
@@ -144,12 +168,13 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
               })}
             </button>
           )}
+          <DocTiep ma={ma} settings={data.settings} />
         </div>
         {loi && <div className="hs-loi">{loi}</div>}
         {b.cauHoi.length > 0 && (
           <>
             <div className="hs-nho hs-mt">
-              {t("10 phút cuối: gấp sách, tự trả lời")} ({hieu.length}/{b.cauHoi.length})
+              {phut[0] > 10 ? t("Trong 10 phút cuối, gấp sách và tự trả lời") : t("Cuối chặng, gấp sách và tự trả lời")} ({hieu.length}/{b.cauHoi.length})
             </div>
             <ul className="hs-cauhoi">
               {b.cauHoi.map((q, i) => {
@@ -175,7 +200,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       </section>
 
       <section className="hs-khoi">
-        <div className="hs-khoi-ten hs-chang">{t("LÀM 30'")}</div>
+        <div className="hs-khoi-ten hs-chang">{t("Làm").toUpperCase()} {phut[1]}'</div>
         {b.vidu.length > 0 && <HangTrang nhan={t("例題")} ds={b.vidu} mo={(tr) => moSach("jp", tr)} />}
         {b.luyenTap.length > 0 && <HangTrang nhan={t("練習問題")} ds={b.luyenTap} mo={(tr) => moSach("jp", tr)} />}
         {b.deNghi.length > 0 && (
@@ -188,15 +213,15 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
             </div>
           </>
         )}
-        {b.soDe > 0 && cungMuc && (
-          <button className="hs-link" onClick={() => diToi({ tab: "browse", muc: cungMuc })}>
-            {t2("Xem tất cả {n} câu cùng mục", { n: b.soDe })} →
+        {b.loai === "hoc" && soCau > 0 && (
+          <button className="hs-link" onClick={() => diToi({ tab: "browse", buoi: b.ma })}>
+            {t2("Xem tất cả {n} câu của buổi {ma}", { n: soCau, ma: b.ma })} →
           </button>
         )}
       </section>
 
       <section className="hs-khoi">
-        <div className="hs-khoi-ten hs-chang">{t("CHỮA 30'")}</div>
+        <div className="hs-khoi-ten hs-chang">{t("Chữa").toUpperCase()} {phut[2]}'</div>
         <Chua text={b.chua} />
       </section>
 
@@ -234,9 +259,10 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       </section>
 
       <div className="hs-chan">
-        {!xong && (
-          <button className="btn" onClick={batDauHoc} disabled={dangChay}>
-            <Play size={16} /> {dangChay ? t("Đang chạy đồng hồ") : t("Bắt đầu buổi học")}
+        {!xong && !phien?.hetHet && (
+          <button className="btn" onClick={bamDongHo}>
+            {phien?.chay ? <Pause size={16} /> : <Play size={16} />}
+            {phien ? (phien.chay ? t("Tạm dừng") : t("Tiếp tục")) : t("Bắt đầu buổi học")}
           </button>
         )}
         {xong ? (

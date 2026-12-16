@@ -10,6 +10,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { docTrang, dungDocNhanh } from "./doc-nhanh";
+import { sach } from "../src/data/hoc/hoc.json";
 
 import * as attachments from "./attachments";
 import { writeWorkbook } from "./export-xlsx";
@@ -203,8 +205,13 @@ async function moSachPdf(thuMuc: unknown, file: unknown, trang: unknown): Promis
   const co = cuaSoSach.get(duongDan);
   if (co && !co.isDestroyed()) {
     co.setTitle(tieuDe);
-    // Cùng file mà chỉ khác #page thì Chromium chỉ cuộn, không tải lại — vẫn đúng ý.
-    void co.loadURL(url);
+    // Chỉ đổi #page có thể đổi URL mà không đổi trang trong trình đọc Chromium.
+    try {
+      await co.loadURL("about:blank");
+      await co.loadURL(url);
+    } catch {
+      return { ok: false, error: "Không tải được bản PDF đầy đủ." };
+    }
     if (co.isMinimized()) co.restore();
     co.focus();
     return { ok: true, path: duongDan };
@@ -236,7 +243,12 @@ async function moSachPdf(thuMuc: unknown, file: unknown, trang: unknown): Promis
   // Tiêu đề do trình đọc PDF đặt ghi đè tiêu đề của mình; giữ tiêu đề của app.
   win.on("page-title-updated", (event) => event.preventDefault());
 
-  void win.loadURL(url);
+  try {
+    await win.loadURL(url);
+  } catch {
+    if (!win.isDestroyed()) win.close();
+    return { ok: false, error: "Không tải được bản PDF đầy đủ." };
+  }
   return { ok: true, path: duongDan };
 }
 
@@ -274,13 +286,19 @@ function stamp(): string {
 /* ------------------------------------------------------------------ */
 
 function registerHandlers(): void {
-  ipcMain.handle("store:load", async (): Promise<AppData> => load());
+  let thuMucDaChon = sach.thuMuc;
+  ipcMain.handle("store:load", async (): Promise<AppData> => {
+    const data = await load();
+    thuMucDaChon = data.settings.thuMucSach?.trim() || sach.thuMuc;
+    return data;
+  });
 
   ipcMain.handle("store:save", async (_event, data: AppData): Promise<OpResult> => {
     try {
       // Không tin thẳng dữ liệu từ giao diện: vá lại cho đúng khuôn rồi mới ghi.
       const clean = normalise(data);
       await save(clean);
+      thuMucDaChon = clean.settings.thuMucSach?.trim() || sach.thuMuc;
 
       // Nhân bản chạy sau lưng và không được phép làm hỏng thao tác ghi chính:
       // thư mục Drive có thể đang bận, ổ ngoài có thể đã rút ra.
@@ -593,6 +611,15 @@ function registerHandlers(): void {
 
   /* ------------------------ Sách PDF ------------------------ */
 
+  ipcMain.handle("sach:trang", (e, dir, file, page, width) => {
+    if (e.sender !== mainWindow?.webContents || e.senderFrame !== e.sender.mainFrame ||
+        !thuMucSachHopLe(dir) || typeof file !== "string" ||
+        (dir !== sach.thuMuc && dir !== thuMucDaChon)) {
+      return { ok: false, error: "Hãy kiểm tra thư mục sách trong Cài đặt." };
+    }
+    return docTrang(dir, file, page, width);
+  });
+
   ipcMain.handle(
     "sach:mo",
     async (_event, thuMuc: unknown, file: unknown, trang: unknown): Promise<OpResult> =>
@@ -623,6 +650,7 @@ function registerHandlers(): void {
       properties: ["openDirectory"],
     });
     if (picked.canceled || !picked.filePaths[0]) return { ok: false, cancelled: true };
+    thuMucDaChon = picked.filePaths[0];
     return { ok: true, dir: picked.filePaths[0] };
   });
 
@@ -742,4 +770,5 @@ if (!app.requestSingleInstanceLock()) {
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
+  app.on("will-quit", dungDocNhanh);
 }

@@ -16,6 +16,8 @@
  * Việt của kho đều được bỏ dấu trước khi so.
  */
 
+import type { CatalogItem, ItemProgress } from "./types";
+
 /** Bỏ dấu tiếng Việt và hạ chữ thường: "Điện trở" -> "dien tro". */
 export function noAccent(text: string): string {
   return text
@@ -261,6 +263,8 @@ export const GLOSSARY: Record<string, string[]> = {
   "ly luan": ["論説問題"],
 };
 
+const glossaryKeys = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length);
+
 /**
  * Tra câu hỏi tiếng Việt ra các từ tiếng Nhật cần tìm.
  *
@@ -271,9 +275,8 @@ export function expandQuery(query: string): string[] {
   const needle = noAccent(query).replace(/\s+/g, " ").trim();
   if (!needle) return [];
 
-  const keys = Object.keys(GLOSSARY).sort((a, b) => b.length - a.length);
   const out = new Set<string>();
-  for (const key of keys) {
+  for (const key of glossaryKeys) {
     if (needle.includes(key)) {
       for (const term of GLOSSARY[key] ?? []) out.add(term);
     }
@@ -311,6 +314,49 @@ export function haystackOf(
   ].join(" ");
 }
 
+/** Tra từ điển một lần cho cả danh sách, kể cả khi tô sáng và cuộn. */
+export function prepareQuery(query: string) {
+  const needle = query.trim();
+  const terms = expandQuery(needle);
+  const words = boDauGiuDoDai(needle).split(/\s+/).filter(Boolean);
+  return {
+    needle,
+    lower: needle.toLowerCase(),
+    plain: noAccent(needle),
+    terms,
+    marks: [...words, ...terms.map(boDauGiuDoDai)],
+  };
+}
+
+export type PreparedQuery = ReturnType<typeof prepareQuery>;
+
+function indexText(text: string) {
+  return { text, lower: text.toLowerCase(), plain: noAccent(text) };
+}
+
+type SearchText = ReturnType<typeof indexText>;
+type SearchExtras = Pick<ItemProgress, "notes" | "links">;
+
+// Store thay mảng khi sửa ghi chú, link hoặc nhập sổ mới. Chỉ lập lại
+// chỉ mục cho bài bị thay đổi, không phải khi chấm điểm hay gõ thêm chữ.
+const searchIndex = new WeakMap<CatalogItem, SearchText & Partial<SearchExtras>>();
+
+export function searchTextOf(item: CatalogItem, progress?: SearchExtras): SearchText {
+  const notes = progress?.notes;
+  const links = progress?.links;
+  const cached = searchIndex.get(item);
+  if (cached && cached.notes === notes && cached.links === links) return cached;
+
+  const text = haystackOf(
+    item,
+    notes?.map((n) => n.text).join(" ") ?? "",
+    links?.map((l) => `${l.label} ${l.url}`).join(" ") ?? "",
+  );
+  const row = { ...indexText(text), notes, links };
+  searchIndex.set(item, row);
+  return row;
+}
+
 /**
  * Bài này có khớp câu tìm kiếm không.
  *
@@ -320,15 +366,15 @@ export function haystackOf(
  *      tiếng Việt và trong ghi chú của chính người dùng.
  *   3. Tra từ điển ra từ tiếng Nhật rồi tìm bằng từ đó — "tụ điện" ra コンデンサ.
  */
-export function matchesQuery(haystack: string, query: string): boolean {
-  const needle = query.trim();
-  if (!needle) return true;
-
-  if (haystack.toLowerCase().includes(needle.toLowerCase())) return true;
-  if (noAccent(haystack).includes(noAccent(needle))) return true;
-
-  const terms = expandQuery(needle);
-  return terms.some((term) => haystack.includes(term));
+export function matchesQuery(haystack: string | SearchText, query: string | PreparedQuery): boolean {
+  const q = typeof query === "string" ? prepareQuery(query) : query;
+  if (!q.needle) return true;
+  const h = typeof haystack === "string" ? indexText(haystack) : haystack;
+  return (
+    h.lower.includes(q.lower) ||
+    h.plain.includes(q.plain) ||
+    q.terms.some((term) => h.text.includes(term))
+  );
 }
 
 /* ------------------------------------------------------------------ */
@@ -373,17 +419,10 @@ export interface Manh {
  * chuỗi GỐC theo đúng vị trí ấy. Dùng `noAccent()` ở đây là sai: nó xoá hẳn dấu
  * nên chuỗi ngắn lại, và đoạn tô sáng lệch dần theo số chữ có dấu đứng trước.
  */
-export function highlight(text: string, query: string): Manh[] {
-  const needle = query.trim();
-  if (!text || !needle) return [{ text, hit: false }];
-
+export function highlight(text: string, query: string | PreparedQuery): Manh[] {
+  const tu = (typeof query === "string" ? prepareQuery(query) : query).marks;
+  if (!text || tu.length === 0) return [{ text, hit: false }];
   const kho = boDauGiuDoDai(text);
-  // Từng từ một, cộng thêm các từ tiếng Nhật tra được từ điển.
-  const tu = [
-    ...boDauGiuDoDai(needle).split(/\s+/).filter((t) => t.length > 0),
-    ...expandQuery(needle).map((t) => boDauGiuDoDai(t)),
-  ];
-  if (tu.length === 0) return [{ text, hit: false }];
 
   // Đánh dấu từng ký tự có nằm trong một lần khớp nào không, rồi mới gộp lại —
   // làm vậy hai từ khớp chồng lấn nhau cũng không sinh ra mẩu lồng nhau.

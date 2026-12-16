@@ -60,6 +60,7 @@ export const desktop: Platform = {
   moDeThi: (name) => window.denken.moDeThi(name),
 
   moSach: (thuMuc, file, trang) => window.denken.moSach(thuMuc, file, trang),
+  docTrang: globalThis.window?.denken?.docTrang,
   kiemSach: (thuMuc, files) => window.denken.kiemSach(thuMuc, files),
   chonThuMucSach: () => window.denken.chonThuMucSach(),
 

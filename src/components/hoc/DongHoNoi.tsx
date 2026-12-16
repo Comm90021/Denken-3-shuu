@@ -2,8 +2,11 @@
 import { Pause, Play, SkipForward, Square, Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 import { t, t2 } from "../../lib/chu";
+import { timBuoi } from "../../lib/hoc";
 import { chucMung, diToi } from "../../lib/vui-bus";
-import { dung, giayConLai, kiemTra, quaChang, tamDung, tiepTuc, TEN_CHANG, useDongHo } from "../../state/useDongHo";
+import {
+  dung, giayConLai, khoiPhucDongHo, kiemTra, luuDongHo, quaChang, tamDung, tiepTuc, TEN_CHANG, useDongHo,
+} from "../../state/useDongHo";
 import type { Store } from "../../state/useStore";
 import "../../styles/hoc-sach.css";
 
@@ -26,29 +29,45 @@ const mmss = (g: number) => `${String(Math.floor(g / 60)).padStart(2, "0")}:${St
 export default function DongHoNoi({ store }: { store: Store }) {
   const s = useDongHo();
   const [, bump] = useState(0);
-  const co = s !== null;
+  const { themPhutHoc } = store;
+  const hocSach = store.data?.hocSach;
 
   useEffect(() => {
-    if (!co) return;
-    const id = window.setInterval(() => {
+    if (!s && hocSach) khoiPhucDongHo((ma) => !!timBuoi(ma) && !hocSach[ma]?.xong);
+  }, [s, hocSach]);
+
+  useEffect(() => {
+    if (!s) return;
+    const dem = () => {
       const r = kiemTra();
       if (r) {
-        if (r.phut > 0) store.themPhutHoc(r.ma, r.phut);
+        if (r.phut > 0) themPhutHoc(r.ma, r.phut);
         if (r.hetChang !== null) {
           const ten = TEN_CHANG[r.hetChang] ?? "";
-          const ph = r.hetChang === 0 ? 60 : 30;
-          const tieuDe = t2("Hết chặng {ten}", { ten: `${t(ten)} ${ph}'` });
+          const tieuDe = t2("Hết chặng {ten}", { ten: `${t(ten)} ${r.phutChang}'` });
           const nd = r.sang !== null ? t2("Sang chặng {ten}", { ten: t(TEN_CHANG[r.sang] ?? "") }) : t("Hết giờ buổi học");
           chucMung({ loai: "het-chang", tieuDe, noiDung: nd });
           thongBao(tieuDe, nd);
         }
       }
+    };
+    // Chốt nốt phút tròn nếu vừa tạm dừng hoặc bỏ qua chặng ngay trước một nhịp đếm.
+    dem();
+    if (!s.chay) return;
+    const id = window.setInterval(() => {
+      dem();
       bump((x) => x + 1);
-    }, 500);
-    return () => window.clearInterval(id);
-    // store đổi mỗi lần dữ liệu đổi; chỉ cần bản mới nhất khi gọi nên đọc qua ref ngầm bên dưới.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [co, store.themPhutHoc]);
+    }, 1000);
+    const henLuu = window.setInterval(luuDongHo, 10_000);
+    window.addEventListener("beforeunload", luuDongHo);
+    window.addEventListener("pagehide", luuDongHo);
+    return () => {
+      window.clearInterval(id);
+      window.clearInterval(henLuu);
+      window.removeEventListener("beforeunload", luuDongHo);
+      window.removeEventListener("pagehide", luuDongHo);
+    };
+  }, [s, themPhutHoc]);
 
   if (!s) return null;
   const tong = (s.phut[s.chang] ?? 1) * 60;
@@ -57,10 +76,7 @@ export default function DongHoNoi({ store }: { store: Store }) {
   const R = 22;
   const C = 2 * Math.PI * R;
 
-  const dungLai = () => {
-    const r = dung();
-    if (r && r.phutConLai > 0) store.themPhutHoc(r.ma, r.phutConLai);
-  };
+  const dungLai = () => dung(themPhutHoc);
   const xongBuoi = () => {
     const ma = s.ma;
     dungLai();
@@ -84,7 +100,7 @@ export default function DongHoNoi({ store }: { store: Store }) {
       <div className="hs-dongho-than">
         {s.hetHet ? (
           <>
-            <div className="hs-dongho-chang">{t("Hết giờ buổi học")}</div>
+            <div className="hs-dongho-chang">{t("Hết giờ buổi học")} · {s.ma}</div>
             <div className="hs-dongho-hoi">{t("Đánh dấu xong buổi này?")}</div>
             <div className="hs-dongho-nut">
               <button className="btn sm primary" onClick={xongBuoi}>{t("Xong buổi")}</button>
@@ -99,7 +115,7 @@ export default function DongHoNoi({ store }: { store: Store }) {
             </div>
             <div className="hs-dongho-gio">{mmss(con)}</div>
             <button className="hs-dongho-ma" onClick={() => diToi({ tab: "hocSach", buoi: s.ma })}>
-              {s.ma}
+              {s.ma}{!s.chay && <> · {t("Tạm dừng")}</>}
             </button>
           </>
         )}

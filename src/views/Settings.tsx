@@ -44,7 +44,10 @@ import type { Ngon } from "../lib/chu";
 /* Học theo sách (v7)                                                  */
 /* ------------------------------------------------------------------ */
 
+import { docNhanhBat, doiDocNhanh } from "../lib/doc-nhanh";
+
 function SachSettings({ store }: { store: Store }) {
+  const [nhanh, setNhanh] = useState(docNhanhBat);
   const settings = store.data!.settings;
   const [ketQua, setKetQua] = useState<Record<string, boolean> | null>(null);
   const [loi, setLoi] = useState("");
@@ -130,6 +133,18 @@ function SachSettings({ store }: { store: Store }) {
         )}
       </div>
 
+      {platform.docTrang && (
+        <div className="field" style={{ marginBottom: 16 }}>
+          <label className="row" style={{ gap: 8, cursor: "pointer" }}>
+            <input type="checkbox" checked={nhanh} onChange={(e) => {
+              doiDocNhanh(e.target.checked);
+              setNhanh(e.target.checked);
+            }} />
+            {t("Đọc nhanh trong app")}
+          </label>
+          <div className="field-hint">{t("Mở đúng trang bên cạnh buổi học. Tắt để luôn dùng trình đọc PDF đầy đủ trên máy này.")}</div>
+        </div>
+      )}
       <div className="grid cols-3" style={{ marginBottom: 12 }}>
         {NHAN.map((nhan, i) => (
           <div className="field" key={nhan}>

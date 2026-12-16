@@ -1,42 +1,46 @@
 /**
- * Đồng hồ buổi học (Học 60' / Làm 30' / Chữa 30').
- *
- * Giữ ngoài React (biến module + subscribe) để đồng hồ sống qua việc đổi tab và
- * để cả màn Học sách lẫn ô nổi DongHoNoi cùng đọc một nguồn. Thời gian tính theo
- * Date.now() chứ không đếm số lần setInterval: máy bận hay cửa sổ bị ẩn thì
- * setInterval trễ, còn mốc giờ thật thì không lệch.
+ * Đồng hồ buổi học. Tính theo mốc giờ thật để giữ đúng thời lượng khi
+ * cửa sổ ở nền và trình duyệt gọi bộ đếm trễ.
  */
 import { useSyncExternalStore } from "react";
 
 export const TEN_CHANG = ["Học", "Làm", "Chữa"] as const;
+const PHUT = 60_000;
+const KHOA = "hocSach.dongHo.v1";
+type PhutBuoi = [number, number, number];
+
+/** Cùng giới hạn với Cài đặt, kể cả khi đọc sổ cũ hoặc số liệu nhập tay. */
+export function phutBuoi(p?: readonly number[]): PhutBuoi {
+  const phut = (i: number, macDinh: number) => {
+    const n = p?.[i];
+    return typeof n === "number" && Number.isFinite(n)
+      ? Math.min(240, Math.max(1, Math.round(n)))
+      : macDinh;
+  };
+  return [phut(0, 60), phut(1, 30), phut(2, 30)];
+}
 
 export interface TrangThaiDongHo {
   ma: string;
-  /** Số phút của từng chặng. */
-  phut: number[];
+  /** Chốt thời lượng lúc bắt đầu. Đổi cài đặt chỉ ảnh hưởng buổi sau. */
+  phut: PhutBuoi;
   chang: number;
-  /** Đang chạy hay tạm dừng. */
   chay: boolean;
-  /** Mốc Date.now() hết chặng (chỉ có nghĩa khi đang chạy). */
-  hetLuc: number;
-  /** Số ms còn lại của chặng khi đang tạm dừng. */
+  /** Thời gian còn lại tính tại mốc tuLuc. Tạm dừng thì giữ nguyên. */
   conLaiMs: number;
-  /** Hết chặng cuối, đang chờ người học quyết định đánh dấu xong. */
-  hetHet: boolean;
-  /** Tổng ms đã chạy thật (không tính lúc tạm dừng). */
-  daChayMs: number;
-  /** Mốc bắt đầu đoạn chạy hiện tại. */
   tuLuc: number;
-  /** Số phút đã báo cho store (tránh đếm trùng). */
-  daBao: number;
+  /** Hết chặng cuối, đang chờ người học xác nhận. */
+  hetHet: boolean;
+  /** Phần thời gian đã học chưa cộng vào sổ. */
+  chuaGhiMs: number;
 }
 
 let cur: TrangThaiDongHo | null = null;
 const nguoiNghe = new Set<() => void>();
 
-function phat() {
-  // Đổi tham chiếu để useSyncExternalStore thấy thay đổi.
-  if (cur) cur = { ...cur };
+function phat(s: TrangThaiDongHo | null) {
+  cur = s;
+  luuDongHo();
   nguoiNghe.forEach((f) => f());
 }
 
@@ -51,98 +55,135 @@ export function useDongHo(): TrangThaiDongHo | null {
   return useSyncExternalStore(subscribeDongHo, layDongHo, layDongHo);
 }
 
-/** Số giây còn lại của chặng hiện tại, tính tại thời điểm gọi. */
+function daQua(s: TrangThaiDongHo, now: number) {
+  return s.chay ? Math.max(0, now - s.tuLuc) : 0;
+}
+
 export function giayConLai(s: TrangThaiDongHo, now = Date.now()): number {
-  const ms = s.chay ? s.hetLuc - now : s.conLaiMs;
-  return Math.max(0, Math.ceil(ms / 1000));
+  return Math.max(0, Math.ceil((s.conLaiMs - daQua(s, now)) / 1000));
 }
 
-export function batDau(ma: string, phut: number[] = [60, 30, 30]): void {
-  const p = phut.length ? phut.map((x) => Math.max(1, x)) : [60, 30, 30];
-  const now = Date.now();
-  cur = {
-    ma, phut: p, chang: 0, chay: true,
-    hetLuc: now + (p[0] ?? 60) * 60000, conLaiMs: (p[0] ?? 60) * 60000,
-    hetHet: false, daChayMs: 0, tuLuc: now, daBao: 0,
-  };
-  phat();
-}
-
-/** Cộng đoạn đang chạy vào daChayMs rồi mở đoạn mới (hoặc dừng nếu `giuChay` sai). */
-function chot(s: TrangThaiDongHo, now: number) {
-  if (s.chay) {
-    s.daChayMs += Math.max(0, now - s.tuLuc);
-    s.tuLuc = now;
+function sangChang(s: TrangThaiDongHo) {
+  if (s.chang + 1 >= s.phut.length) {
+    s.chay = false;
+    s.hetHet = true;
+    s.conLaiMs = 0;
+  } else {
+    s.chang += 1;
+    s.conLaiMs = s.phut[s.chang]! * PHUT;
   }
+}
+
+/** Chỉ cộng thời gian ở các chặng đang chạy, tối đa tới hết chặng cuối. */
+function tinhDen(s: TrangThaiDongHo, now: number): TrangThaiDongHo {
+  const moi = { ...s, tuLuc: now };
+  let du = daQua(s, now);
+  while (du > 0 && moi.chay) {
+    const them = Math.min(moi.conLaiMs, du);
+    moi.chuaGhiMs += them;
+    moi.conLaiMs -= them;
+    du -= them;
+    if (moi.conLaiMs === 0) sangChang(moi);
+  }
+  return moi;
+}
+
+/** Chỉ lưu phần chưa ghi và vị trí, không dùng giờ lúc đóng để tính phút khi mở lại. */
+export function luuDongHo(): void {
+  try {
+    if (!cur) {
+      localStorage.removeItem(KHOA);
+      return;
+    }
+    const { ma, phut, chang, conLaiMs, chuaGhiMs, hetHet } = tinhDen(cur, Date.now());
+    localStorage.setItem(KHOA, JSON.stringify({ ma, phut, chang, conLaiMs, chuaGhiMs, hetHet }));
+  } catch {
+    // Nếu WebView chặn lưu cục bộ, buổi hiện tại vẫn chạy bình thường.
+  }
+}
+
+/** Gọi khi sổ đã nạp xong. Buổi cũ luôn được khôi phục ở trạng thái tạm dừng. */
+export function khoiPhucDongHo(conHoc: (ma: string) => boolean): void {
+  if (cur) return;
+  try {
+    const raw = localStorage.getItem(KHOA);
+    if (!raw) return;
+    const { ma, phut, chang, conLaiMs, chuaGhiMs, hetHet } = JSON.parse(raw);
+    if (typeof ma !== "string" || !conHoc(ma)
+      || !Array.isArray(phut) || phut.length !== TEN_CHANG.length
+      || !phut.every((x) => Number.isInteger(x) && x >= 1 && x <= 240)
+      || !Number.isInteger(chang) || chang < 0 || chang >= phut.length
+      || !Number.isInteger(conLaiMs) || conLaiMs < 0 || conLaiMs > phut[chang] * PHUT
+      || typeof hetHet !== "boolean" || hetHet !== (conLaiMs === 0) || (hetHet && chang !== phut.length - 1)
+      || !Number.isInteger(chuaGhiMs) || chuaGhiMs < 0 || chuaGhiMs > phut.reduce((a, b) => a + b, 0) * PHUT
+    ) {
+      localStorage.removeItem(KHOA);
+      return;
+    }
+    phat({ ma, phut: phutBuoi(phut), chang, conLaiMs, chuaGhiMs, hetHet, chay: false, tuLuc: 0 });
+  } catch {
+    // Bản lưu hỏng không được cản mở sổ.
+  }
+}
+
+export function batDau(ma: string, phut?: readonly number[]): void {
+  // Phải chốt buổi cũ bằng dung() trước khi đổi buổi.
+  if (cur) return;
+  const p = phutBuoi(phut);
+  phat({
+    ma, phut: p, chang: 0, chay: true, tuLuc: Date.now(),
+    conLaiMs: p[0] * PHUT, hetHet: false, chuaGhiMs: 0,
+  });
 }
 
 export function tamDung(): void {
-  if (!cur || !cur.chay) return;
-  const now = Date.now();
-  cur.conLaiMs = Math.max(0, cur.hetLuc - now);
-  chot(cur, now);
-  cur.chay = false;
-  phat();
-}
-export function tiepTuc(): void {
-  if (!cur || cur.chay || cur.hetHet) return;
-  const now = Date.now();
-  cur.chay = true;
-  cur.tuLuc = now;
-  cur.hetLuc = now + cur.conLaiMs;
-  phat();
-}
-/** Sang chặng sau; hết chặng cuối thì chuyển sang trạng thái "hỏi xong buổi". */
-export function quaChang(): void {
-  if (!cur) return;
-  const now = Date.now();
-  chot(cur, now);
-  if (cur.chang + 1 >= cur.phut.length) {
-    cur.chay = false;
-    cur.hetHet = true;
-    cur.conLaiMs = 0;
-  } else {
-    cur.chang += 1;
-    cur.conLaiMs = (cur.phut[cur.chang] ?? 30) * 60000;
-    cur.hetLuc = now + cur.conLaiMs;
-    cur.tuLuc = now;
-    cur.chay = true;
-  }
-  phat();
-}
-/** Dừng hẳn. Trả số phút chưa báo (làm tròn, để không mất phút lẻ ≥ 30 giây). */
-export function dung(): { ma: string; phutConLai: number } | null {
-  if (!cur) return null;
-  const now = Date.now();
-  chot(cur, now);
-  const tong = Math.round(cur.daChayMs / 60000);
-  const r = { ma: cur.ma, phutConLai: Math.max(0, tong - cur.daBao) };
-  cur = null;
-  phat();
-  return r;
+  if (!cur?.chay) return;
+  phat({ ...tinhDen(cur, Date.now()), chay: false });
 }
 
-/**
- * Gọi định kỳ (DongHoNoi). Trả:
- *  - phut: số phút tròn mới chạy được, chưa báo (người gọi cộng vào store);
- *  - hetChang: chặng vừa hết giờ (đã tự chuyển sang chặng sau / trạng thái hết).
- */
-export function kiemTra(): { ma: string; phut: number; hetChang: number | null; sang: number | null } | null {
+export function tiepTuc(): void {
+  if (!cur || cur.chay || cur.hetHet) return;
+  phat({ ...cur, chay: true, tuLuc: Date.now() });
+}
+
+/** Bỏ qua phần còn lại của chặng, giữ trạng thái đang chạy hay tạm dừng. */
+export function quaChang(): void {
+  if (!cur || cur.hetHet) return;
+  const moi = tinhDen(cur, Date.now());
+  // Tránh nhảy hai chặng nếu vừa hết giờ ngay lúc bấm.
+  if (moi.chang === cur.chang) sangChang(moi);
+  phat(moi);
+}
+
+/** Chốt một lần khi dừng, đổi hoặc hoàn thành buổi. Từ 30 giây lẻ tính thêm 1 phút. */
+export function dung(ghi: (ma: string, phut: number) => void): void {
+  if (!cur) return;
+  const s = tinhDen(cur, Date.now());
+  phat(null);
+  const phut = Math.round(s.chuaGhiMs / PHUT);
+  if (phut > 0) ghi(s.ma, phut);
+}
+
+/** Báo số phút tròn mới tích lũy và chặng vừa hết giờ cho đồng hồ nổi. */
+export function kiemTra(): {
+  ma: string; phut: number; hetChang: number | null; phutChang: number; sang: number | null;
+} | null {
   if (!cur) return null;
   const now = Date.now();
-  const ma = cur.ma;
-  let hetChang: number | null = null;
-  let sang: number | null = null;
-  if (cur.chay && now >= cur.hetLuc) {
-    hetChang = cur.chang;
-    // Chặng hết đúng mốc hetLuc; quaChang tính phần dư từ `now` cho đơn giản.
-    quaChang();
-    sang = cur && !cur.hetHet ? cur.chang : null;
-  }
-  const s = cur;
-  if (!s) return null;
-  const tong = s.daChayMs + (s.chay ? now - s.tuLuc : 0);
-  const phut = Math.floor(tong / 60000) - s.daBao;
-  if (phut > 0) s.daBao += phut;
-  return { ma, phut: Math.max(0, phut), hetChang, sang };
+  const qua = daQua(cur, now);
+  if (qua < cur.conLaiMs && cur.chuaGhiMs + qua < PHUT) return null;
+  const cu = cur;
+  const moi = tinhDen(cu, now);
+  const doiChang = cu.chang !== moi.chang || cu.hetHet !== moi.hetHet;
+  const phut = Math.floor(moi.chuaGhiMs / PHUT);
+  if (!doiChang && !phut) return null;
+  moi.chuaGhiMs -= phut * PHUT;
+  phat(moi);
+  // Nếu máy gọi trễ qua nhiều chặng, chỉ báo chặng vừa kết thúc.
+  const hetChang = doiChang ? (moi.hetHet ? moi.chang : moi.chang - 1) : null;
+  return {
+    ma: moi.ma, phut, hetChang,
+    phutChang: hetChang === null ? 0 : moi.phut[hetChang]!,
+    sang: moi.hetHet ? null : moi.chang,
+  };
 }

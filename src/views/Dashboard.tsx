@@ -44,6 +44,7 @@ import { recentActivity } from "../lib/history";
 import { dailySeries, upcomingLoad, weeklySeries } from "../lib/stats";
 import { topicVi } from "../lib/vi";
 import { todayISO } from "../lib/srs";
+import { diToi } from "../lib/vui-bus";
 import { MIN_ATTEMPTS, weakTopics } from "../lib/weakness";
 import type { Overview } from "../lib/stats";
 import type { ItemStatus, SubjectKey } from "../lib/types";
@@ -247,8 +248,7 @@ export default function Dashboard({
 
   return (
     <div className="container">
-      {/* Khối vui: cấp độ, nhiệm vụ, vòng quay, thi tháng, câu hỏi hiểu (thợ E). */}
-      <KhoiVui store={store} data={data} dueToday={view.dueToday} />
+      <KhoiVui store={store} data={data} dueToday={view.dueToday} overdue={view.overdue} />
 
       {isFresh && (
         <Panel>
@@ -393,7 +393,7 @@ export default function Dashboard({
                 : t("Ôn đúng lịch giúp nhớ lâu hơn nhiều so với học dồn.")}
             </p>
           </div>
-          <Button tone="accent" onClick={onStartReview}>
+          <Button tone="accent" onClick={() => diToi({ tab: "review", dang: view.dueToday > 0 ? "due" : "fresh" })}>
             {view.dueToday > 0 ? t("Bắt đầu ôn →") : t("Học bài mới →")}
           </Button>
         </div>

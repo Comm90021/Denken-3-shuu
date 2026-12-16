@@ -343,6 +343,12 @@ export interface OpResult {
   cancelled?: boolean;
 }
 
+export interface AnhTrang extends OpResult {
+  png?: Uint8Array;
+  tong?: number;
+  trang?: number;
+}
+
 /** Cầu nối được preload gắn vào window.denken. */
 export interface DenkenBridge {
   load(): Promise<AppData>;
@@ -392,6 +398,7 @@ export interface DenkenBridge {
    * cửa sổ đọc PDF của app. `file` chỉ được là tên trơn (không đường dẫn).
    */
   moSach(thuMuc: string, file: string, trang: number): Promise<OpResult>;
+  docTrang?: (thuMuc: string, file: string, trang: number, rong: number) => Promise<AnhTrang>;
   /** File nào trong danh sách có thật trong thư mục: tên -> có/không. */
   kiemSach(thuMuc: string, files: string[]): Promise<Record<string, boolean>>;
   /** Hộp thoại chọn thư mục sách. */

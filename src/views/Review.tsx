@@ -13,7 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Ic } from "../components/ui/icon";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ChonDapAn, coDapAn } from "../components/ChonDapAn";
 import { usePaneActive } from "../components/KeepAlive";
@@ -21,7 +21,9 @@ import ItemDetail from "../components/ItemDetail";
 import Timer, { useCountdown } from "../components/Timer";
 import { Bar, Empty, Stars, StatusPill } from "../components/ui";
 import { subjectName, topicsBySubject } from "../lib/catalog";
+import { loiHomNay } from "../lib/on-hom-nay";
 import { levelLabel, overdueDays, todayISO } from "../lib/srs";
+import { ngheDiToi } from "../lib/vui-bus";
 import {
   dueQueue,
   freshQueue,
@@ -37,7 +39,7 @@ import { platform } from "../platform";
 import { topicVi } from "../lib/vi";
 
 import { t, t2 } from "../lib/chu";
-type Mode = "due" | "wrong" | "fresh" | "starred" | "topic";
+type Mode = "due" | "wrong" | "fresh" | "starred" | "topic" | "mistakes";
 
 /** Yêu cầu mở thẳng một chủ đề, gửi từ trang Hôm nay hoặc từ bảng phân tích bài thi. */
 export interface TopicFocus {
@@ -60,6 +62,7 @@ function buildQueue(
   subject: SubjectKey | "all",
   topic: string,
   stars: Set<number>,
+  mistakes: CatalogItem[],
 ): CatalogItem[] {
   if (mode === "topic") {
     // Ôn lại cả một chủ đề: lấy hết bài của chủ đề, không lọc thêm gì nữa.
@@ -71,9 +74,11 @@ function buildQueue(
       ? dueQueue(data)
       : mode === "wrong"
         ? wrongQueue(data)
-        : mode === "starred"
-          ? starredQueue(data)
-          : freshQueue(data);
+        : mode === "mistakes"
+          ? mistakes
+          : mode === "starred"
+            ? starredQueue(data)
+            : freshQueue(data);
 
   return base.filter(
     (item) =>
@@ -95,6 +100,12 @@ export default function Review({
   onFocusHandled?(): void;
 }) {
   const data = store.data!;
+  const today = todayISO();
+  const mistakes = useMemo(
+    () => loiHomNay({ progress: data.progress, examResults: data.examResults }, today),
+    [data.progress, data.examResults, today],
+  );
+  const head = useRef<HTMLDivElement>(null);
   // Chưa có bài nào đến hạn (người mới, hoặc đã ôn hết) thì mở thẳng sang bài
   // chưa làm, để không rơi vào một danh sách trống rồi phải tự mò.
   const [mode, setMode] = useState<Mode>(view.dueToday > 0 ? "due" : "fresh");
@@ -106,6 +117,10 @@ export default function Review({
   const [done, setDone] = useState(0);
   /** Bài đã chấm trong phiên này: id -> kết quả, để đánh dấu ngay trên thẻ bài. */
   const [graded, setGraded] = useState<Record<string, "correct" | "wrong">>({});
+  // Chữa lỗi chỉ tính trong màn hiện tại. Sổ ôn và điểm của ngày vẫn giữ nguyên.
+  const [practice, setPractice] = useState<Record<string, "correct" | "wrong">>({});
+  const [retry, setRetry] = useState(0);
+  const extra = mode === "mistakes";
   /** Tăng lên khi người dùng bấm dựng lại danh sách. */
   const [rebuild, setRebuild] = useState(0);
 
@@ -118,15 +133,28 @@ export default function Review({
    * lại bài đó, và quay lại bài trước lúc nào cũng được.
    */
   const [queue, setQueue] = useState<CatalogItem[]>(() =>
-    buildQueue(data, view.dueToday > 0 ? "due" : "fresh", "all", "all", new Set()),
+    buildQueue(data, view.dueToday > 0 ? "due" : "fresh", "all", "all", new Set(), mistakes),
   );
 
   useEffect(() => {
-    setQueue(buildQueue(data, mode, subject, topic, stars));
+    setQueue(buildQueue(data, mode, subject, topic, stars, mistakes));
     setCursor(0);
     // `data` cố tình không nằm trong danh sách phụ thuộc — xem ghi chú ở `queue`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, subject, topic, stars, rebuild]);
+  }, [mode, subject, topic, stars, rebuild, today]);
+
+  useEffect(() => setPractice({}), [today]);
+
+  // Các nút trên Hôm nay yêu cầu một danh sách cụ thể dù tab Ôn tập đã mở từ trước.
+  useEffect(() => ngheDiToi(({ dang }) => {
+    if (dang !== "due" && dang !== "mistakes" && dang !== "fresh") return;
+    setMode(dang);
+    setSubject("all");
+    setTopic("all");
+    setStars(new Set());
+    setGraded({});
+    head.current?.closest(".pane")?.scrollTo({ top: 0 });
+  }, "review"), []);
 
   // Yêu cầu mở một chủ đề từ màn khác: chuyển hẳn sang chế độ ôn cả chủ đề.
   useEffect(() => {
@@ -178,6 +206,10 @@ export default function Review({
    */
   const grade = (result: "correct" | "wrong") => {
     if (!item) return;
+    if (extra) {
+      setPractice((current) => ({ ...current, [item.id]: result }));
+      return;
+    }
     store.review(item.id, result);
     setGraded((current) => ({ ...current, [item.id]: result }));
     setDone((count) => count + 1);
@@ -208,12 +240,12 @@ export default function Review({
     if (!dangHien) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (target && /^(INPUT|TEXTAREA)$/.test(target.tagName)) return;
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
       if (!item) return;
 
       if (event.key === "ArrowRight") go(1);
       else if (event.key === "ArrowLeft") go(-1);
-      else if (event.code === "Space") {
+      else if (event.code === "Space" && !target?.closest("button")) {
         event.preventDefault();
         openAndTime();
       }
@@ -224,10 +256,12 @@ export default function Review({
 
   const soSao = useMemo(() => starredCount(data), [data]);
 
-  const justGraded = item ? graded[item.id] : undefined;
+  const justGraded = item ? (extra ? practice : graded)[item.id] : undefined;
+  const tried = extra ? queue.filter((b) => practice[b.id]).length : 0;
+  const right = extra ? queue.filter((b) => practice[b.id] === "correct").length : 0;
 
   return (
-    <div className="container">
+    <div className="container" ref={head}>
       <div className="card">
         <div className="row between wrap" style={{ gap: 12 }}>
           <div className="chip-row">
@@ -236,6 +270,13 @@ export default function Review({
               onClick={() => setMode("due")}
             >
               <Ic i={Target} /> {t2("Đến hạn hôm nay ({n})", { n: view.dueToday })}
+            </button>
+            <button
+              className={`chip${extra ? " on" : ""}`}
+              onClick={() => setMode("mistakes")}
+              aria-pressed={extra}
+            >
+              <Ic i={RotateCcw} /> {t2("Chữa lỗi hôm nay ({n})", { n: mistakes.length })}
             </button>
             <button
               className={`chip${mode === "wrong" ? " on" : ""}`}
@@ -346,7 +387,20 @@ export default function Review({
           </>
         )}
 
-        {done > 0 && (
+        {extra && (
+          <div className="callout" style={{ marginTop: 12 }}>
+            <div className="row between wrap" style={{ gap: 8 }}>
+              <strong>{t("Luyện thêm · Giữ nguyên lịch ôn, XP và số lượt đã chấm")}</strong>
+              {queue.length > 0 && (
+                <span aria-live="polite">
+                  {t2("Đã thử {so}/{tong} câu · Đúng {dung}", { so: tried, tong: queue.length, dung: right })}
+                </span>
+              )}
+            </div>
+            {t("Gồm câu từng sai hôm nay, kể cả câu đã sửa đúng và câu sai hoặc bỏ trống khi thi thử.")}
+          </div>
+        )}
+        {!extra && done > 0 && (
           <div className="queue-progress" style={{ marginTop: 14 }}>
             <span className="nowrap">{t2("Phiên này: {n} lượt", { n: done })}</span>
             <Bar
@@ -373,6 +427,14 @@ export default function Review({
             <Empty icon={Search} title={t("Chủ đề này chưa có bài nào")}>
               <p className="muted">
                 {t("Có thể tên chủ đề đã đổi ở bản danh mục mới. Thử tìm trong Danh sách bài.")}
+              </p>
+            </Empty>
+          ) : extra ? (
+            <Empty icon={CheckCircle2} title={t("Không có câu cần chữa")}>
+              <p className="muted">
+                {mistakes.length
+                  ? t("Không có câu nào khớp bộ lọc. Hãy thử chọn tất cả các môn và bỏ lọc sao.")
+                  : t("Câu sai khi ôn tập hoặc thi thử hôm nay sẽ xuất hiện ở đây.")}
               </p>
             </Empty>
           ) : mode === "wrong" ? (
@@ -464,7 +526,7 @@ export default function Review({
             {coDapAn(item) ? (
               /* `key` để đổi bài là ô chọn trắng lại. Thiếu nó thì đáp án vừa
                  chọn ở bài trước dính sang bài sau. */
-              <ChonDapAn key={item.id} item={item} onCham={grade} banPhim />
+              <ChonDapAn key={`${mode}-${item.id}-${retry}`} item={item} onCham={grade} banPhim={dangHien} />
             ) : (
               <div className="review-actions">
                 <button
@@ -482,7 +544,14 @@ export default function Review({
               </div>
             )}
 
-            {justGraded && (
+            {justGraded && extra && (
+              <div className={`graded-note ${justGraded === "correct" ? "dung" : "sai"}`}>
+                {justGraded === "correct"
+                  ? t("Lần luyện gần nhất đã đúng. Lịch ôn vẫn giữ nguyên.")
+                  : t("Lần luyện gần nhất còn sai. Xem lại mục sách bên dưới rồi thử lại.")}
+              </div>
+            )}
+            {justGraded && !extra && (
               <div className={`graded-note ${justGraded === "correct" ? "dung" : "sai"}`}>
                 {t("Đã ghi nhận")}{" "}
                 <strong>{justGraded === "correct" ? t("làm đúng") : t("làm sai")}</strong>{" "}
@@ -518,12 +587,21 @@ export default function Review({
                 {t("Bài sau →")}
               </button>
               <span className="spacer" />
-              <button className="btn ghost sm" onClick={() => store.snooze(item.id, 1)}>
-                <Ic i={Moon} /> {t("Hoãn 1 ngày")}
-              </button>
-              <button className="btn ghost sm" onClick={() => store.snooze(item.id, 7)}>
-                {t("Hoãn 1 tuần")}
-              </button>
+              {extra && justGraded && (
+                <button className="btn ghost sm" onClick={() => setRetry((n) => n + 1)}>
+                  <Ic i={RotateCcw} /> {t("Thử lại")}
+                </button>
+              )}
+              {!extra && (
+                <>
+                  <button className="btn ghost sm" onClick={() => store.snooze(item.id, 1)}>
+                    <Ic i={Moon} /> {t("Hoãn 1 ngày")}
+                  </button>
+                  <button className="btn ghost sm" onClick={() => store.snooze(item.id, 7)}>
+                    {t("Hoãn 1 tuần")}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
@@ -538,8 +616,8 @@ export default function Review({
           </div>
 
           <div className="callout">
-            <strong>{t("Phím tắt:")}</strong> <span className="mono">1</span> {t("làm đúng")} ·{" "}
-            <span className="mono">2</span> {t("làm sai")} ·{" "}
+            <strong>{t("Phím tắt")}</strong> ·{" "}
+            {coDapAn(item) && <><span className="mono">1–5</span> {t("chọn đáp án")} ·{" "}</>}
             <span className="mono">Space</span> {t("mở bài và bắt đầu tính giờ")} ·{" "}
             <span className="mono">←</span> <span className="mono">→</span> {t("chuyển bài. Chấm xong app không tự nhảy bài — bạn tự chuyển khi đã ghi chú xong.")}
           </div>

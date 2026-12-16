@@ -6,18 +6,19 @@ import "../../styles/vui.css";
 import { t } from "../../lib/chu";
 import { HOC } from "../../lib/hoc";
 import { bamChuoi } from "../../lib/nhiem-vu";
-import { todayISO } from "../../lib/srs";
+import type { SubjectKey } from "../../lib/types";
 import { diToi } from "../../lib/vui-bus";
 
-export default function CauHoiNgay() {
+export default function CauHoiNgay({ ngay, mon }: { ngay: string; mon?: SubjectKey }) {
   const chon = useMemo(() => {
-    const ngay = todayISO();
-    const ds = HOC.buoi.filter((b) => b.cauHoi.length > 0);
+    const tatCa = HOC.buoi.filter((b) => b.cauHoi.length > 0);
+    const uuTien = tatCa.filter((b) => b.mon === mon);
+    const ds = uuTien.length ? uuTien : tatCa;
     if (ds.length === 0) return null;
     const b = ds[bamChuoi("cau|" + ngay) % ds.length]!;
     const i = bamChuoi("cau-i|" + ngay) % b.cauHoi.length;
     return { buoi: b, cau: b.cauHoi[i]! };
-  }, []);
+  }, [ngay, mon]);
   if (!chon) return null;
   return (
     <section className="vui-the">

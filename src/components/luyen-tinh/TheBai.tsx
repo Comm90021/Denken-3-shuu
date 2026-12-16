@@ -7,7 +7,7 @@ import type { Dang } from "../../lib/phieu";
 import { hatGiongMoi } from "../../lib/phieu/khung";
 import type { Store } from "../../state/useStore";
 import { ghiKieu, type KieuTraLoi } from "./chung";
-import LoiGiaiBuoc from "./LoiGiaiBuoc";
+import LoiGiaiBuoc, { cacGoiY } from "./LoiGiaiBuoc";
 import TraLoi, { type BaiNop } from "./TraLoi";
 
 export default function TheBai({
@@ -33,6 +33,7 @@ export default function TheBai({
   const [nop, setNop] = useState<(BaiNop & { dung: boolean; khoaSeed: number }) | null>(null);
   const [hienVi, setHienVi] = useState(false);
   const [hienGiai, setHienGiai] = useState(false);
+  const [troGiup, setTroGiup] = useState<{id:string; seed:number; so:number} | null>(null);
 
   const bai = useMemo(() => {
     try {
@@ -43,12 +44,15 @@ export default function TheBai({
   }, [dang, seedHienTai, kieu]);
 
   const daNop = nop && bai && nop.khoaSeed === bai.seed ? nop : null;
+  const goiY = bai ? cacGoiY(bai) : [];
+  const nho = troGiup?.id === dang.id && troGiup.seed === seedHienTai ? troGiup : null;
 
   const baiMoi = () => {
     setSeed({ id: dang.id, v: hatGiongMoi() });
     setNop(null);
     setHienGiai(false);
     setHienVi(false);
+    setTroGiup(null);
   };
 
   const chamVaGhi = (n: BaiNop) => {
@@ -57,6 +61,7 @@ export default function TheBai({
     if (bai.phuongAn && kieu === "trac") dung = n.viTri === bai.phuongAn.dung;
     else dung = chamDapAn(bai.loiGiai, n.nhap, dang.saiSo);
     setNop({ ...n, dung, khoaSeed: bai.seed });
+    if (nho) return;
     store.ghiLuyenTinh(dang.id, dung);
     if (dung) chucMung({ loai: "tinh-dung", xp: 12, tieuDe: t("Chính xác!") });
     else chucMung({ loai: "tinh-sai", xp: 3 });
@@ -113,12 +118,24 @@ export default function TheBai({
         </div>
       )}
 
+      {nho && <div className="lt-ghi-chu" role="status">
+        {nho.so > 0 && <ol className="lt-buoc">{goiY.slice(0,nho.so).map((s,i) => <li key={i}>{s}</li>)}</ol>}
+        {t("Lượt có trợ giúp, không tính XP hoặc chuỗi tự giải. Đổi số để tự làm lại.")}
+      </div>}
       <div className="btn-row lt-hanh-dong">
-        <button type="button" className="btn" onClick={() => setHienGiai((v) => !v)}>
+        {!daNop && !hienGiai && (nho?.so ?? 0) < goiY.length && (
+          <button type="button" className="btn" onClick={() => setTroGiup({id:dang.id,seed:seedHienTai,so:(nho?.so ?? 0)+1})}>
+            {nho?.so ? t("Gợi ý tiếp") : t("Gợi ý từng bước")}
+          </button>
+        )}
+        <button type="button" className="btn" onClick={() => {
+          if (!daNop && !nho) setTroGiup({id:dang.id,seed:seedHienTai,so:0});
+          setHienGiai((v) => !v);
+        }}>
           {hienGiai ? <EyeOff size={15} /> : <Eye size={15} />} {hienGiai ? t("Ẩn lời giải") : t("Xem lời giải")}
         </button>
         <button type="button" className="btn primary" onClick={baiMoi}>
-          <RefreshCw size={15} /> {t("Bài khác")}
+          <RefreshCw size={15} /> {nho || (daNop && !daNop.dung) ? t("Đổi số, làm lại") : t("Bài khác")}
         </button>
         <button type="button" className="btn" onClick={onDangKhac}>
           <Shuffle size={15} /> {t("Dạng khác ngẫu nhiên")}

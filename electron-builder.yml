@@ -21,6 +21,7 @@ asar: true
 # đề bằng trình đọc của hệ điều hành thì phải trao cho nó một đường dẫn thật.
 asarUnpack:
   - dist/renderer/de-thi/**
+  - dist/reader/**
 
 win:
   target:

@@ -23,8 +23,10 @@ import { items, subjectName, subjects, topicsBySubject } from "../lib/catalog";
 import { isDue, overdueDays, todayISO } from "../lib/srs";
 import type { CatalogItem, ItemStatus, SubjectKey } from "../lib/types";
 import type { Store } from "../state/useStore";
-import { haystackOf, highlight, matchesQuery, topicVi, trichDoan } from "../lib/vi";
-import { chuongCuaMon, ganCuaCau, mucCuaChuong, timMuc } from "../lib/hoc";
+import {
+  highlight, matchesQuery, prepareQuery, searchTextOf, topicVi, trichDoan, type PreparedQuery,
+} from "../lib/vi";
+import { cauCuaBuoi, chuongCuaMon, ganCuaCau, mucCuaChuong, timBuoi, timMuc } from "../lib/hoc";
 import { ngheDiToi } from "../lib/vui-bus";
 import "../styles/muc-sach.css";
 
@@ -81,9 +83,11 @@ export default function Browse({
   const [daCham, setDaCham] = useState<Record<string, "correct" | "wrong">>({});
   const oChiTiet = useRef<HTMLDivElement | null>(null);
   const [query, setQuery] = useState("");
+  const prepared = useMemo(() => prepareQuery(query), [query]);
   const [selected, setSelected] = useState<string | null>(null);
 
   // Bộ lọc theo sách (chương > mục > dạng) và loại câu. "all" = không lọc.
+  const [maBuoi, setMaBuoi] = useState<string | null>(null);
   const [chuong, setChuong] = useState("all");
   const [mucSach, setMucSach] = useState("all");
   const [dangSach, setDangSach] = useState("all");
@@ -93,6 +97,7 @@ export default function Browse({
   const datMon = (mon: SubjectKey | "all") => {
     setSubject(mon);
     setTopic("all");
+    setMaBuoi(null);
     setChuong("all");
     setMucSach("all");
     setDangSach("all");
@@ -106,19 +111,28 @@ export default function Browse({
     }
   }, [initialSubject, onSubjectHandled]);
 
-  // Từ chi tiết sách (ItemDetail, Học sách…) bấm "Cùng dạng": mở đúng mục/dạng ở đây.
+  // Học sách gửi mã buổi, còn “Cùng dạng” ở chi tiết câu gửi mục và dạng.
   useEffect(
     () =>
       ngheDiToi((d) => {
-        if (d.tab !== "browse" || !d.muc) return;
-        const muc = timMuc(d.muc);
-        if (!muc) return;
-        setSubject(muc.mon);
+        const buoi = d.buoi ? timBuoi(d.buoi) : undefined;
+        const muc = d.muc ? timMuc(d.muc) : undefined;
+        if (buoi?.loai === "hoc") {
+          setSubject(buoi.mon);
+          setMaBuoi(buoi.ma);
+          setChuong(buoi.chuong);
+          setMucSach("all");
+          setDangSach("all");
+        } else if (muc) {
+          setSubject(muc.mon);
+          setMaBuoi(null);
+          setChuong(muc.chuong);
+          setMucSach(muc.id);
+          setDangSach(d.dang && muc.dang.some((x) => x.ma === d.dang) ? d.dang : "all");
+        } else {
+          return;
+        }
         setTopic("all");
-        setChuong(muc.chuong);
-        setMucSach(muc.id);
-        // Dạng chỉ nhận khi đúng là một dạng của mục; không thì bỏ, khỏi lọc ra rỗng.
-        setDangSach(d.dang && muc.dang.some((x) => x.ma === d.dang) ? d.dang : "all");
         setLoaiCau("all");
         setStatus("all");
         setStars(new Set());
@@ -132,13 +146,13 @@ export default function Browse({
   const chuongs = subject === "all" ? [] : chuongCuaMon(subject);
   const cacMuc = chuong === "all" ? [] : mucCuaChuong(chuong);
   const mucDangChon = cacMuc.find((m) => m.id === mucSach) ?? null;
+  const source = maBuoi ? cauCuaBuoi(maBuoi) : items;
 
   const filtered = useMemo(() => {
-    const needle = query.trim();
     const coLocSach =
       chuong !== "all" || mucSach !== "all" || dangSach !== "all" || loaiCau !== "all";
 
-    return items.filter((item) => {
+    return source.filter((item) => {
       if (subject !== "all" && item.subject !== subject) return false;
       if (topic !== "all" && item.topic !== topic) return false;
       if (stars.size > 0 && !stars.has(item.stars)) return false;
@@ -162,17 +176,9 @@ export default function Browse({
         if ((progress?.status ?? "todo") !== status) return false;
       }
 
-      if (needle) {
-        const notes = (progress?.notes ?? []).map((note) => note.text).join(" ");
-        const labels = (progress?.links ?? [])
-          .map((link) => `${link.label} ${link.url}`)
-          .join(" ");
-        // Tìm được bằng cả tiếng Nhật lẫn tiếng Việt, có dấu hay không đều được.
-        if (!matchesQuery(haystackOf(item, notes, labels), needle)) return false;
-      }
-      return true;
+      return !prepared.needle || matchesQuery(searchTextOf(item, progress), prepared);
     });
-  }, [data.progress, subject, topic, status, stars, query, today, chuong, mucSach, dangSach, loaiCau]);
+  }, [source, data.progress, subject, topic, status, stars, prepared, today, chuong, mucSach, dangSach, loaiCau]);
 
   /* ------------------------- cuộn ảo ------------------------- */
 
@@ -193,7 +199,7 @@ export default function Browse({
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
     setScrollTop(0);
-  }, [subject, topic, status, stars, query, chuong, mucSach, dangSach, loaiCau]);
+  }, [subject, topic, status, stars, query, maBuoi, chuong, mucSach, dangSach, loaiCau]);
 
   const first = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - OVERSCAN);
   const visibleCount = Math.ceil(viewport / ROW_HEIGHT) + OVERSCAN * 2;
@@ -245,8 +251,21 @@ export default function Browse({
               onChange={(event) => setQuery(event.target.value)}
             />
           </div>
+          {maBuoi && (
+            <button
+              type="button"
+              className="chip on"
+              aria-label={t2("Bỏ lọc buổi {ma}", { ma: maBuoi })}
+              onClick={() => {
+                setMaBuoi(null);
+                setChuong("all");
+              }}
+            >
+              {t2("Buổi {ma}", { ma: maBuoi })} <Ic i={X} />
+            </button>
+          )}
           <div className="small muted nowrap">
-            <strong>{filtered.length}</strong> {t2("/ {tong} bài", { tong: items.length })}
+            <strong>{filtered.length}</strong> {t2("/ {tong} bài", { tong: source.length })}
           </div>
         </div>
 
@@ -273,7 +292,13 @@ export default function Browse({
             <select
               className="select"
               value={topic}
-              onChange={(event) => setTopic(event.target.value)}
+              onChange={(event) => {
+                if (maBuoi) {
+                  setMaBuoi(null);
+                  setChuong("all");
+                }
+                setTopic(event.target.value);
+              }}
             >
               <option value="all">{t2("Tất cả chủ đề ({n})", { n: topics.length })}</option>
               {topics.map((name) => (
@@ -291,6 +316,7 @@ export default function Browse({
               className="select"
               value={chuong}
               onChange={(event) => {
+                setMaBuoi(null);
                 setChuong(event.target.value);
                 setMucSach("all");
                 setDangSach("all");
@@ -308,6 +334,7 @@ export default function Browse({
               value={mucSach}
               disabled={chuong === "all"}
               onChange={(event) => {
+                setMaBuoi(null);
                 setMucSach(event.target.value);
                 setDangSach("all");
               }}
@@ -421,7 +448,7 @@ export default function Browse({
                     store={store}
                     today={today}
                     selected={selected === item.id}
-                    query={query}
+                    query={prepared}
                     onSelect={() =>
                       setSelected((current) => (current === item.id ? null : item.id))
                     }
@@ -528,8 +555,8 @@ export default function Browse({
 /* ------------------------------------------------------------------ */
 
 /** Một mẩu chữ, phần khớp câu tìm thì tô sáng. */
-function To({ text, q }: { text: string; q: string }) {
-  if (!q.trim() || !text) return <>{text}</>;
+function To({ text, q }: { text: string; q: PreparedQuery }) {
+  if (!q.needle || !text) return <>{text}</>;
   return (
     <>
       {highlight(text, q).map((manh, i) =>
@@ -558,7 +585,7 @@ function Row({
   today: string;
   selected: boolean;
   /** Câu đang tìm, để tô sáng chỗ khớp. */
-  query: string;
+  query: PreparedQuery;
   onSelect(): void;
 }) {
   const progress = store.data!.progress[item.id];
@@ -569,10 +596,9 @@ function Row({
 
   // Ghi chú nào chứa câu đang tìm; lấy đoạn quanh chỗ khớp để hiện trong dòng.
   const khopGhiChu = (() => {
-    const needle = query.trim();
-    if (!needle) return "";
-    const note = (progress?.notes ?? []).find((n) => matchesQuery(n.text, needle));
-    return note ? trichDoan(note.text, needle) : "";
+    if (!query.needle) return "";
+    const note = progress?.notes.find((n) => matchesQuery(n.text, query));
+    return note ? trichDoan(note.text, query.needle) : "";
   })();
 
   return (

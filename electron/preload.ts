@@ -41,6 +41,9 @@ const bridge: DenkenBridge = {
 
   moSach: (thuMuc: string, file: string, trang: number) =>
     ipcRenderer.invoke("sach:mo", thuMuc, file, trang),
+  docTrang: process.platform === "win32"
+    ? (dir, file, page, width) => ipcRenderer.invoke("sach:trang", dir, file, page, width)
+    : undefined,
   kiemSach: (thuMuc: string, files: string[]) =>
     ipcRenderer.invoke("sach:kiem", thuMuc, files),
   chonThuMucSach: () => ipcRenderer.invoke("sach:chon-thu-muc"),
