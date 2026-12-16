@@ -128,6 +128,29 @@ async function readJson(file: string): Promise<unknown> {
   return JSON.parse(await fs.readFile(file, "utf8"));
 }
 
+/**
+ * Windows: trình quét virus, công cụ sao lưu hay một lượt đọc khác có thể giữ
+ * data.json trong chốc lát. Khi đó đổi tên đè lên file báo EPERM/EACCES/EBUSY.
+ * Thử lại vài lần (tổng chưa tới 1,2 giây) thay vì báo lỗi ghi ngay.
+ */
+const LOI_TAM_THOI = new Set(["EPERM", "EACCES", "EBUSY"]);
+
+function loiTamThoi(error: unknown): boolean {
+  const ma = (error as NodeJS.ErrnoException | null)?.code;
+  return !!ma && LOI_TAM_THOI.has(ma);
+}
+
+async function thuLai<T>(viec: () => Promise<T>): Promise<T> {
+  for (let lan = 1; ; lan++) {
+    try {
+      return await viec();
+    } catch (error) {
+      if (!loiTamThoi(error) || lan >= 8) throw error;
+      await new Promise((xong) => setTimeout(xong, 40 * lan));
+    }
+  }
+}
+
 /** Bản sao lưu mới nhất còn đọc được, nếu có. */
 async function newestUsableBackup(): Promise<AppData | null> {
   let names: string[];
@@ -167,7 +190,7 @@ export async function load(): Promise<AppData> {
 
   let data: AppData;
   try {
-    data = migrate(normaliseData(await readJson(paths.file), buildFromSeed()));
+    data = migrate(normaliseData(await thuLai(() => readJson(paths.file)), buildFromSeed()));
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === "ENOENT";
     if (missing) {
@@ -176,6 +199,8 @@ export async function load(): Promise<AppData> {
       await save(data);
       return data;
     }
+    // Bị khoá lâu không có nghĩa là hỏng: báo lỗi, đừng cất file đi rồi lùi về bản sao lưu cũ.
+    if (loiTamThoi(error)) throw error;
     // File tồn tại nhưng hỏng: cứu từ bản sao lưu, giữ lại file hỏng để soi sau.
     const rescued = await newestUsableBackup();
     await quarantine(paths.file);
@@ -206,7 +231,7 @@ export async function save(data: AppData): Promise<void> {
   } finally {
     await handle.close();
   }
-  await fs.rename(tmp, paths.file);
+  await thuLai(() => fs.rename(tmp, paths.file));
 }
 
 /* ------------------------------------------------------------------ */

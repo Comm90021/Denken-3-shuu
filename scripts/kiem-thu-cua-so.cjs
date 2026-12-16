@@ -54,8 +54,10 @@ async function run(win) {
    const im=await win.webContents.capturePage(undefined,{stayHidden:true});
    fs.writeFileSync(path.join(dir,name+".png"),im.resize({width:1120}).toPNG());
  };
+ // Đọc đĩa (window.denken.load) thì thưa hơn, kẻo chính bài thử giữ data.json lúc app đang ghi.
  async function until(q,timeout=9000) {
-  const t=Date.now();while(Date.now()-t<timeout){if(await js(q))return;await wait(45)}
+  const nhip=q.includes("denken.load")?300:45;
+  const t=Date.now();while(Date.now()-t<timeout){if(await js(q))return;await wait(nhip)}
   throw Error("Timeout: "+q);
  }
  const click=async sel=>{await until("!!document.querySelector("+JSON.stringify(sel)+")");await js("document.querySelector("+JSON.stringify(sel)+").click()")};
