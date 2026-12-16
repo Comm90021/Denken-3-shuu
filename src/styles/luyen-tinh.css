@@ -1,6 +1,8 @@
 /* Màn Luyện tính. Tiền tố lt-. Dùng biến màu của styles.css. */
 .lt-man { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; }
-.lt-tieu-de { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lt-mo-kiem-tra { margin-left: auto; }
+.lt-kiem-tra { max-width: 920px; margin-inline: auto; height: auto; }
+.lt-tieu-de { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .lt-tieu-de h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 20px; }
 .lt-luoi { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 16px; min-height: 0; flex: 1; align-items: start; }
 @media (max-width: 860px) { .lt-luoi { grid-template-columns: 1fr; } }

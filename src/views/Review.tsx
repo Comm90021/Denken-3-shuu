@@ -123,6 +123,7 @@ export default function Review({
   const extra = mode === "mistakes";
   /** Tăng lên khi người dùng bấm dựng lại danh sách. */
   const [rebuild, setRebuild] = useState(0);
+  const phien = useMemo(() => Symbol(), [today, mode, subject, topic, stars, rebuild]);
 
   /**
    * Danh sách bài của phiên ôn — **đứng yên** cho tới khi đổi bộ lọc.
@@ -137,6 +138,7 @@ export default function Review({
   );
 
   useEffect(() => {
+    setGraded({});
     setQueue(buildQueue(data, mode, subject, topic, stars, mistakes));
     setCursor(0);
     // `data` cố tình không nằm trong danh sách phụ thuộc — xem ghi chú ở `queue`.
@@ -210,9 +212,10 @@ export default function Review({
       setPractice((current) => ({ ...current, [item.id]: result }));
       return;
     }
-    store.review(item.id, result);
+    if (coDapAn(item)) store.review(item.id, result);
+    else store.suaCham(item.id, result, phien);
     setGraded((current) => ({ ...current, [item.id]: result }));
-    setDone((count) => count + 1);
+    if (!graded[item.id]) setDone((count) => count + 1);
   };
 
   const go = (delta: number) =>
@@ -556,12 +559,12 @@ export default function Review({
                 {t("Đã ghi nhận")}{" "}
                 <strong>{justGraded === "correct" ? t("làm đúng") : t("làm sai")}</strong>{" "}
                 {justGraded === "correct"
-                  ? t("và đẩy bài lên cấp tiếp theo.")
+                  ? progress?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
                   : t("và đưa bài về cấp 1.")}{" "}
                 {t("Vẫn đang ở bài này — cứ ghi chú thoải mái, chuyển bài lúc nào là quyền của bạn.")}
                 {/* Chỉ bài tự khai mới chấm lại được. Bài chọn đáp án thì khoá
                     sau khi chấm, nên đừng hứa một cái nút không còn ở đó. */}
-                {!coDapAn(item) && <> {t("Bấm nhầm thì chấm lại bằng nút kia.")}</>}
+                {!coDapAn(item) && <> {t("Bấm nhầm thì sửa bằng nút kia, không tính thêm lượt.")}</>}
               </div>
             )}
 

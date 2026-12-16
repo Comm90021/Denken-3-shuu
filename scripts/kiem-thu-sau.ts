@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { emptyAppData, THI_THANG_MAU } from "../src/lib/defaults";
+import { normalise } from "../src/lib/normalise";
+import { applyReview, demHieu, emptyProgress, suaLuot } from "../src/lib/srs";
+import { tinhXp } from "../src/lib/xp";
+import { TAT_CA_DANG } from "../src/lib/phieu";
+
+const ngay = "2026-12-16";
+const truoc = { ...emptyProgress(), srsLevel: 3 };
+const sai = applyReview(truoc, "wrong", ngay);
+const log = { reviewed: 1, correct: 0, wrong: 1, bySubject: { kikai: 1 } };
+const sua = suaLuot(truoc, { ...sai, starred: true }, "correct", log);
+assert.deepEqual(sua.ngay, { ...log, wrong: 0, correct: 1 });
+assert.equal(sua.moi.starred, true);
+assert.deepEqual(sua.moi.history, [{ date: ngay, level: 4, result: "correct" }]);
+assert.deepEqual(suaLuot(truoc, sua.moi, "wrong", sua.ngay).ngay, log);
+const lap = applyReview(sua.moi, "correct", ngay);
+assert.equal(lap.history.at(-1)?.lapLai, true);
+assert.equal(lap.srsLevel, 4);
+assert.equal(lap.nextReview, sua.moi.nextReview);
+const lapSai = applyReview(lap, "wrong", ngay);
+assert.equal(lapSai.srsLevel, 1);
+assert.equal(lapSai.nextReview, "2026-12-17");
+assert.equal(applyReview(lapSai, "correct", ngay).status, "wrong");
+assert.equal(applyReview(lapSai, "correct", "2026-12-17").srsLevel, 2);
+assert.deepEqual(suaLuot(lap, lapSai, "correct", sua.ngay).ngay, sua.ngay);
+const so = emptyAppData();
+so.progress.a = lapSai;
+assert.equal(tinhXp(normalise(JSON.parse(JSON.stringify(so)), emptyAppData())).tong, 10);
+so.progress.a = { ...lapSai, history: [sai.history[0]!, ...lapSai.history] };
+assert.equal(tinhXp(so).tong, 14);
+const day = { ...sua.moi, history: Array(50).fill(sua.moi.history[0]) };
+const lapNhieu = applyReview(applyReview(day, "wrong", ngay), "correct", ngay);
+assert.equal(lapNhieu.history.filter((h) => !h.lapLai).length, 50);
+assert.equal(lapNhieu.history.at(-1)?.lapLai, true);
+assert.equal(applyReview(lapNhieu, "correct", "2026-12-17").history.length, 50);
+const mot = demHieu([], "K01", 1);
+assert.equal(demHieu(mot, "K01", 1), mot);
+assert.equal(demHieu(mot, "K01", 2).length, 2);
+assert.equal(demHieu(mot, "K02", 1).length, 2);
+console.log("Chấm bài OK · sửa lượt, ôn lặp, XP, câu hỏi hiểu.");
+
+async function kiemTra() {
+  Object.assign(globalThis, { window: {} });
+  const { chonSau, monMacDinh } = await import("../src/lib/kiem-tra-6");
+  const { HOC } = await import("../src/lib/hoc");
+  const { coDapAn } = await import("../src/components/ChonDapAn");
+  const data = emptyAppData();
+  const boc = () => 0.25;
+  const tinh = () => chonSau(data, "kikai", ngay, true, boc);
+  const de = () => chonSau(data, "riron", ngay, false, boc);
+  assert.deepEqual(tinh(), []);
+  const goc = TAT_CA_DANG.filter((d) => d.muc.startsWith("GOC"));
+  const may = TAT_CA_DANG.filter((d) => d.muc.startsWith("KIKAI"));
+  const td = { lam: 2, dung: 2, lanCuoi: ngay, chuoi: 2, chuoiMax: 2 };
+  for (const d of goc) data.luyenTinh[d.id] = td;
+  assert.deepEqual(tinh(), []);
+  data.luyenTinh[may[0]!.id] = td;
+  const them = tinh();
+  assert.equal(them.filter((c) => c.muc.startsWith("GOC")).length, 4);
+  for (const d of may.slice(1, 4)) data.luyenTinh[d.id] = td;
+  data.luyenTinh[may[3]!.id] = { ...td, dung: 0, chuoi: 0 };
+  const ds = tinh();
+  assert.deepEqual(ds, tinh());
+  assert.equal(ds[0]?.id, may[3]!.id);
+  assert(ds.every((c) => c.loai === "tinh" && !c.muc.startsWith("GOC")));
+  assert.equal(new Set(ds.map((c) => c.loai === "tinh" && c.bai.seed)).size, 6);
+  data.luyenTinh = {};
+  for (const b of HOC.buoi) data.hocSach[b.ma] = {
+    xong: ngay, updatedAt: b.ma === "R01" ? ngay : "2026-11-01", hieu: [], danhGia: 0, ghiChu: "", phut: 0,
+  };
+  assert.equal(monMacDinh(data, ngay), "riron");
+  data.thiThang = THI_THANG_MAU.map((k) => ({ ...k, updatedAt: ngay }));
+  assert.equal(monMacDinh(data, ngay), "kikai");
+  assert.equal(tinh()[0]?.loai, "tinh");
+  const cau = de();
+  assert.deepEqual(cau, de());
+  assert(cau.every((c) => c.loai === "de" && coDapAn(c.cau)));
+  assert.equal(new Set(cau.map((c) => c.loai === "de" && c.cau.id)).size, 6);
+  for (const bo of [ds, them, cau]) {
+    const ids = bo.map((c) => c.id);
+    assert.equal(new Set(ids).size, 3);
+    assert.deepEqual(ids.slice(0, 3), ids.slice(3));
+  }
+  data.hocSach = {};
+  for (const c of cau.slice(3)) if (c.loai === "de") data.progress[c.cau.id] = sai;
+  assert.deepEqual(new Set(de().slice(0, 3).map((c) => c.loai === "de" && c.cau.id)), new Set(Object.keys(data.progress)));
+  console.log("Kiểm tra 6 câu OK · tính, đề, xen kẽ, bù GOC, thiếu dạng, chọn môn.");
+}
+void kiemTra();

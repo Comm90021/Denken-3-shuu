@@ -5,7 +5,7 @@ import { t, t2 } from "../../lib/chu";
 import { timBuoi } from "../../lib/hoc";
 import { chucMung, diToi } from "../../lib/vui-bus";
 import {
-  dung, giayConLai, khoiPhucDongHo, kiemTra, luuDongHo, quaChang, tamDung, tiepTuc, TEN_CHANG, useDongHo,
+  dung, giayConLai, khoiPhucDongHo, kiemTra, luuDongHo, quaChang, tamDung, tiepTuc, TEN_CHANG, useDongHo, xuLyDoiBuoi,
 } from "../../state/useDongHo";
 import type { Store } from "../../state/useStore";
 import "../../styles/hoc-sach.css";
@@ -69,6 +69,18 @@ export default function DongHoNoi({ store }: { store: Store }) {
     };
   }, [s, themPhutHoc]);
 
+  useEffect(() => {
+    if (!s?.doi) return;
+    const thoat = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        xuLyDoiBuoi();
+      }
+    };
+    window.addEventListener("keydown", thoat, true);
+    return () => window.removeEventListener("keydown", thoat, true);
+  }, [s?.doi]);
+
   if (!s) return null;
   const tong = (s.phut[s.chang] ?? 1) * 60;
   const con = giayConLai(s);
@@ -85,6 +97,25 @@ export default function DongHoNoi({ store }: { store: Store }) {
   };
 
   return (
+    <>
+    {s.doi && (
+      <div className="modal-backdrop" onClick={() => xuLyDoiBuoi()}>
+        <div className="modal" role="dialog" aria-modal="true" aria-labelledby="doi-buoi" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-head">
+            <div className="modal-title" id="doi-buoi">{s.ma} · {t(TEN_CHANG[s.chang]!)} · {mmss(con)}</div>
+          </div>
+          <div className="modal-body" style={{ display: "grid", gap: 12 }}>
+            <button autoFocus className="btn" onClick={() => xuLyDoiBuoi()}>{t2("Tiếp tục {a}", { a: s.ma })}</button>
+            <button className="btn primary" onClick={() => xuLyDoiBuoi(themPhutHoc)}>
+              {t2("Lưu {n} phút cho {a} rồi học {b}", { n: Math.round(s.chuaGhiMs / 60000), a: s.ma, b: s.doi.ma })}
+            </button>
+            <button className="btn ghost" onClick={() => { xuLyDoiBuoi(); diToi({ tab: "hocSach", buoi: s.ma }); }}>
+              {t2("Về buổi {a}", { a: s.ma })}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
     <div className={`hs-dongho ${s.chay ? "chay" : ""}`} role="timer" aria-live="off">
       <svg width="56" height="56" viewBox="0 0 56 56" className="hs-dongho-vong">
         <circle cx="28" cy="28" r={R} className="nen" />
@@ -134,5 +165,6 @@ export default function DongHoNoi({ store }: { store: Store }) {
         </div>
       )}
     </div>
+    </>
   );
 }

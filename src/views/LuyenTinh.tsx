@@ -1,6 +1,10 @@
 /** Màn "Luyện tính": phiếu đổi số, mỗi dạng bài sinh vô số bài mới, đáp án do code tính. */
 import { useEffect, useMemo, useState } from "react";
 import { Calculator, Swords } from "lucide-react";
+import KiemTraSau from "../components/luyen-tinh/KiemTraSau";
+import { monMacDinh } from "../lib/kiem-tra-6";
+import { todayISO } from "../lib/srs";
+import type { SubjectKey } from "../lib/types";
 import { t } from "../lib/chu";
 import { ngheDiToi } from "../lib/vui-bus";
 import { dangCua, dangTheoId, nhomCuaDang, TAT_CA_DANG } from "../lib/phieu";
@@ -15,6 +19,8 @@ import "../styles/luyen-tinh.css";
 export default function LuyenTinh({ store }: { store: Store }) {
   const [dangId, setDangId] = useState<string | null>(null);
   const [kieu, setKieu] = useState<KieuTraLoi>(docKieu);
+  const [kiemTra, setKiemTra] = useState<{ mon: SubjectKey; lan: number }>();
+  const moKiemTra = (mon: SubjectKey) => setKiemTra((cu) => ({ mon, lan: (cu?.lan ?? 0) + 1 }));
   const [thuThach, setThuThach] = useState(false);
 
   // Mở sẵn dạng đầu tiên khi danh sách đã nạp.
@@ -26,6 +32,8 @@ export default function LuyenTinh({ store }: { store: Store }) {
     () =>
       ngheDiToi((d) => {
         if (d.tab !== "luyenTinh") return;
+        if (d.kiemTra) return moKiemTra(d.kiemTra);
+        setKiemTra(undefined);
         if (d.dang && dangTheoId.has(d.dang)) {
           setDangId(d.dang);
           setThuThach(false);
@@ -49,10 +57,16 @@ export default function LuyenTinh({ store }: { store: Store }) {
     if (d) setDangId(d.id);
   };
 
+  if (kiemTra) return <KiemTraSau key={kiemTra.lan} mon={kiemTra.mon} kieu={kieu} store={store}
+    doiMon={moKiemTra} thoat={() => setKiemTra(undefined)} />;
+
   return (
     <div className="view lt-man">
       <div className="lt-tieu-de">
         <h2><Calculator size={20} /> {t("Luyện tính")}</h2>
+        <button type="button" className="btn lt-mo-kiem-tra" onClick={() => moKiemTra(monMacDinh(store.data!, todayISO()))}>
+          {t("Kiểm tra 6 câu")}
+        </button>
         <button type="button" className={"btn" + (thuThach ? " chosen" : "")} onClick={() => setThuThach((v) => !v)}>
           <Swords size={15} /> {t("Thử thách 5 bài")}
         </button>

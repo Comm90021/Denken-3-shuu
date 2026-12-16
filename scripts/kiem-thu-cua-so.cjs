@@ -19,6 +19,10 @@ const day=new Date(localDate.getTime()-localDate.getTimezoneOffset()*60000).toIS
 const data=JSON.parse(fs.readFileSync(path.join(process.cwd(),"src/data/catalog.json"),"utf8"));
 const id=data.items[0].id;
 const sample={schemaVersion:7,progress:{[id]:{status:"wrong",history:[{date:day,result:"wrong",level:1}],notes:[],links:[],nextReview:day,srsLevel:1}},settings:{phutBuoi:[25,10,5]},dailyLog:{},badges:{},examResults:[],hocSach:{},hoatDong:{},luyenTinh:{}};
+sample.thiThang=[{id:"thi-thu",mon:"kikai",tu:day,den:day,diem:null,nguong:60}];
+for (const dang of ["KIKAI-1-1.quy_doi","KIKAI-1-2.ngan_mach","KIKAI-1-3.hieu_suat"]) {
+  sample.luyenTinh[dang]={lam:1,dung:0,lanCuoi:day,chuoi:0,chuoiMax:0};
+}
 fs.writeFileSync(path.join(temp,'data.json'),JSON.stringify(sample));
 let main;
 app.on("browser-window-created",(_,win)=>{
@@ -31,6 +35,10 @@ app.on("browser-window-created",(_,win)=>{
     return;
   }
   main=win;
+  win.webContents.once("render-process-gone",(_,info)=>{
+    log("FAIL renderer",info.reason,info.exitCode);
+    app.exit(1);
+  });
   win.webContents.on("console-message",(_ev,info)=>{ if(info?.level==="error")log("ERR",info.message?.slice(0,300)); });
   win.webContents.once("did-finish-load",()=>run(win).then(()=>{log("PASS");app.quit()}).catch(async err=>{
     log("FAIL",err.stack);
@@ -64,6 +72,33 @@ async function run(win) {
  await until('!!document.querySelector(".vui-hoc-mo")',15000);
  log("profile",await js("typeof window.denken.docTrang"),target);
  await snap("dashboard");
+ await click(".vui-the .btn.lt-thi-sau");
+ await until('!!document.querySelector(".lt-kiem-tra .lt-input")');
+ assert(await js('!document.querySelector(".lt-kiem-tra .lt-buoc")'));
+ await snap("kiem-tra-6");
+ for (let i=1;i<=6;i++) {
+   await until('document.querySelector(".lt-kiem-tra .lt-the-ten")?.textContent.startsWith("'+i+'/6")');
+   await js('(()=>{const o=document.querySelector(".lt-kiem-tra input");Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(o,"123");o.dispatchEvent(new Event("input",{bubbles:true}))})()');
+   await click(".lt-kiem-tra .lt-nhap button");
+   await until('!!document.querySelector(".lt-kiem-tra .lt-buoc")');
+   await click(".lt-kiem-tra .lt-the > button.primary");
+ }
+ await until('document.querySelectorAll(".lt-kiem-tra section").length===3');
+ await snap("ket-qua-6");
+ await click(".lt-kiem-tra .lt-tieu-de button");
+ await click(".lt-mo-kiem-tra");
+ await until('!!document.querySelector(".lt-kiem-tra .lt-input")');
+ await click(".lt-kiem-tra .lt-tieu-de button");
+ await js('window.dispatchEvent(new CustomEvent("denken:di-toi",{detail:{tab:"exam"}}))');
+ const batThi='[...document.querySelectorAll("button")].find(b=>b.textContent.includes("Bắt đầu thi"))';
+ await until("!!"+batThi);
+ await js(batThi+".click()");
+ await until('!!document.querySelector(".thi-chuan-bi")');
+ assert(await js('!document.querySelector(".exam-clock")'));
+ await snap("chuan-bi-thi");
+ await click(".thi-chuan-bi .ghost");
+ await click(".nav-tabs .nav-item:first-child");
+ await wait(360);
  await click('.vui-hoc-on:last-child');
  await until('!!document.querySelector("button.chip.on[aria-pressed=true]") || document.body.innerText.includes("Chữa lỗi hôm nay (1)")');
  await wait(400);
@@ -141,6 +176,15 @@ async function run(win) {
  await until('!!document.querySelector(".hs-dongho")');
  await wait(150);
  log("clock",await js('document.querySelector(".hs-dongho").innerText.split("\\n").join(" ")'));
+ await session("K02");
+ await click(".hs-chan button");
+ await until('!!document.querySelector("#doi-buoi")');
+ await snap("doi-buoi");
+ await js('window.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))');
+ await until('!!document.querySelector(".hs-dongho.chay") && !document.querySelector("#doi-buoi")');
+ await click(".hs-chan button");
+ await click(".modal-body .primary");
+ await until('document.querySelector(".hs-dongho-ma")?.textContent.includes("K02")');
  const errors=await js('(async()=>{const dir='+JSON.stringify(require(path.join(process.cwd(),'src/data/hoc/hoc.json')).sach.thuMuc)+';const res=[];for(const [file,p] of [["../test.pdf",1],["KIKAI_JP.pdf",9999],["KIKAI_JP.pdf",0]])res.push((await window.denken.docTrang(dir,file,p,1200)).ok);return res})()');
  assert.deepEqual(errors,[false,false,false]);
 }

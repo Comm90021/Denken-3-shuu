@@ -54,7 +54,10 @@ export default function ThuThach({ store, kieu, onThoat }: { store: Store; kieu:
   const idx = ket.length;
   const cur = bai && !xong ? bai[idx] : undefined;
 
+  const daCham = useRef(new WeakSet<BaiTinh>());
   const ghi = (b: BaiTinh, nhap: BaiNop | null) => {
+    if (daCham.current.has(b)) return;
+    daCham.current.add(b);
     let dung = false;
     if (nhap) {
       dung = b.phuongAn && kieu === "trac" ? nhap.viTri === b.phuongAn.dung : chamDapAn(b.loiGiai, nhap.nhap, b.dang.saiSo);
@@ -73,6 +76,8 @@ export default function ThuThach({ store, kieu, onThoat }: { store: Store; kieu:
       setNhip((n) => n + 1);
       const now = Date.now();
       if (now - batDau >= MS_TONG) {
+        if (daCham.current.has(cur)) return;
+        daCham.current.add(cur);
         // hết giờ tổng: các bài còn lại tính là chưa làm
         setKet((k) => [...k, ...(bai ?? []).slice(k.length).map((b) => ({ bai: b, nhap: null, dung: false }))]);
         setXong(true);

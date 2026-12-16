@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Eye, EyeOff, Languages, ListChecks, PenLine, Shuffle, Sparkles, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
 import { t, t2 } from "../../lib/chu";
 import { chucMung } from "../../lib/vui-bus";
@@ -55,8 +55,12 @@ export default function TheBai({
     setTroGiup(null);
   };
 
+  const daGhi = useRef<string>("");
   const chamVaGhi = (n: BaiNop) => {
     if (!bai || daNop) return;
+    const khoa = dang.id + ":" + bai.seed;
+    if (daGhi.current === khoa) return;
+    daGhi.current = khoa;
     let dung: boolean;
     if (bai.phuongAn && kieu === "trac") dung = n.viTri === bai.phuongAn.dung;
     else dung = chamDapAn(bai.loiGiai, n.nhap, dang.saiSo);

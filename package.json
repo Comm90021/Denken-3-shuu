@@ -15,7 +15,7 @@
     "de-thi": "node scripts/nap-de-thi.mjs",
     "build:renderer": "npm run de-thi && vite build",
     "build": "npm run typecheck && npm run soat:lop && npm run test:sync && npm run test:phieu && npm run test:hoc && npm run build:electron && npm run build:renderer",
-    "test:hoc": "esbuild scripts/kiem-thu-dong-ho.ts scripts/kiem-thu-tim-kiem.ts --bundle --platform=node --format=cjs --outdir=dist --out-extension:.js=.cjs --log-level=error && node dist/kiem-thu-dong-ho.cjs && node dist/kiem-thu-tim-kiem.cjs",
+    "test:hoc": "esbuild scripts/kiem-thu-dong-ho.ts scripts/kiem-thu-tim-kiem.ts scripts/kiem-thu-sau.ts --bundle --platform=node --format=cjs --outdir=dist --out-extension:.js=.cjs --log-level=error && node dist/kiem-thu-dong-ho.cjs && node dist/kiem-thu-tim-kiem.cjs && node dist/kiem-thu-sau.cjs",
     "typecheck": "tsc --noEmit",
     "convert": "python3 scripts/convert-excel.py scripts/source.xlsx",
     "pack:win": "npm run build && electron-builder --win --publish never",

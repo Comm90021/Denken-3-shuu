@@ -87,6 +87,7 @@ export default function Browse({
   const [selected, setSelected] = useState<string | null>(null);
 
   // Bộ lọc theo sách (chương > mục > dạng) và loại câu. "all" = không lọc.
+  const phienCham = useMemo(() => Symbol(), [selected]);
   const [maBuoi, setMaBuoi] = useState<string | null>(null);
   const [chuong, setChuong] = useState("all");
   const [mucSach, setMucSach] = useState("all");
@@ -509,7 +510,7 @@ export default function Browse({
                 {daCham[selectedItem.id] === "correct" ? t("làm đúng") : t("làm sai")}
               </strong>{" "}
               {daCham[selectedItem.id] === "correct"
-                ? t("và đẩy bài lên cấp tiếp theo.")
+                ? data.progress[selectedItem.id]?.history.at(-1)?.lapLai ? t("và giữ nguyên lịch ôn.") : t("và đẩy bài lên cấp tiếp theo.")
                 : t("và đưa bài về cấp 1.")}
             </div>
           )}
@@ -525,13 +526,13 @@ export default function Browse({
               <>
                 <button
                   className="btn success sm"
-                  onClick={() => store.review(selectedItem.id, "correct")}
+                  onClick={() => store.suaCham(selectedItem.id, "correct", phienCham)}
                 >
                   <Ic i={Check} /> {t("Ghi nhận làm đúng")}
                 </button>
                 <button
                   className="btn danger sm"
-                  onClick={() => store.review(selectedItem.id, "wrong")}
+                  onClick={() => store.suaCham(selectedItem.id, "wrong", phienCham)}
                 >
                   <Ic i={XCircle} /> {t("Ghi nhận làm sai")}
                 </button>

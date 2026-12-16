@@ -57,7 +57,7 @@ const ANSWERS = (answersFile as { answers: AnswerKey }).answers;
  * gian của môn đó. Không gộp thời gian các môn lại thành một đồng hồ chung: ở
  * kỳ thi thật hết giờ môn nào là nộp môn đó, không được mượn thời gian môn sau.
  */
-type Stage = "setup" | "running" | "break" | "result";
+type Stage = "setup" | "prepare" | "running" | "break" | "result";
 
 /** Thời gian của một môn, tính bằng giây. */
 function paperSeconds(subject: SubjectKey): number {
@@ -86,10 +86,23 @@ export default function Exam({
 
   const [endsAt, setEndsAt] = useState<number | null>(null);
   const [left, setLeft] = useState(0);
+  const daNop = useRef(false);
+  const daLuu = useRef(false);
   const alarm = useRef(createAlarm());
 
   /** Đề PDF máy này có — hỏi một lần lúc mở màn, không hỏi theo từng câu. */
   const deThiCo = useDeThi();
+  const [loiDe, setLoiDe] = useState<{ tep?: boolean; web?: boolean; lyDo: string }>();
+  const [coMang, setCoMang] = useState(navigator.onLine);
+  useEffect(() => {
+    const capNhat = () => setCoMang(navigator.onLine);
+    window.addEventListener("online", capNhat);
+    window.addEventListener("offline", capNhat);
+    return () => {
+      window.removeEventListener("online", capNhat);
+      window.removeEventListener("offline", capNhat);
+    };
+  }, []);
 
   const set = useMemo(() => examSets.find((s) => s.exam === exam), [exam]);
   const papers = useMemo(
@@ -150,6 +163,7 @@ export default function Exam({
     const paper = papers[index];
     if (!paper) return;
     alarm.current.stop();
+    daNop.current = false;
     setStep(index);
     const at = Date.now() + paperSeconds(paper.subject) * 1000;
     setEndsAt(at);
@@ -164,8 +178,16 @@ export default function Exam({
     setStage("running");
   };
 
+  const chuanBi = (index: number) => {
+    alarm.current.stop();
+    setStep(index);
+    setLoiDe(undefined);
+    setStage("prepare");
+  };
+
   const begin = () => {
     if (papers.length === 0) return;
+    daLuu.current = false;
     setPicks({});
     setScores([]);
     setChoice(
@@ -173,7 +195,7 @@ export default function Exam({
         papers.filter((p) => p.hasChoice).map((p) => [p.subject, CHOICE_PAIR[0]]),
       ),
     );
-    startPaper(0);
+    chuanBi(0);
   };
 
   /**
@@ -182,7 +204,8 @@ export default function Exam({
    * môn sau có làm hay không.
    */
   const submitPaper = () => {
-    if (!current) return;
+    if (!current || daNop.current || stage !== "running") return;
+    daNop.current = true;
     const score = gradePaper({
       paper: current,
       choice: choice[current.subject] ?? null,
@@ -345,6 +368,46 @@ export default function Exam({
     );
   }
 
+  if (stage === "prepare" && current) {
+    const ten = tenDeThi(current.exam, current.subject);
+    const file = ten && deThiCo.has(ten) && !loiDe?.tep ? ten : null;
+    const link = linkDeThi(current.exam, current.subject);
+    const tinhGio = () => {
+      if (!file && (!link || !coMang || loiDe?.web) && !window.confirm(t("Không mở được đề. Vẫn bắt đầu tính giờ?"))) return;
+      startPaper(step);
+    };
+    return (
+      <div className="container">
+        <section className="card thi-chuan-bi">
+          <h2>{t("Chuẩn bị đề thi")} · {current.exam} · {subjectName(current.subject)}</h2>
+          <p>{t2("{n} phút", { n: EXAM_MINUTES[current.subject] })}</p>
+          <div className="btn-row" role="status">
+            {file ? <>
+              {t("Có đề trên máy")}
+              <button className="btn" onClick={async () => {
+                const r = await platform.moDeThi(file);
+                if (!r.ok) setLoiDe({ tep: true, lyDo: r.error || t("Không mở được đề.") });
+              }}>{t("Mở đề")}</button>
+            </> : link ? <>
+              {t("Đề trên web — cần mạng")} · {coMang ? t("Có mạng") : t("Ngoại tuyến")}
+              <button className="btn" disabled={!coMang} onClick={async () => {
+                const r = await platform.openExternal(link);
+                setLoiDe({ tep: loiDe?.tep, web: !r.ok, lyDo: r.ok ? "" : r.error || t("Không mở được đề.") });
+              }}>{t("Mở đề trên web")}</button>
+            </> : t("Chưa có đề cho môn này")}
+          </div>
+          {loiDe?.lyDo && <p role="alert">{loiDe.lyDo}</p>}
+          <div className="btn-row" style={{ marginTop: 24 }}>
+            <button className="btn primary lg" onClick={tinhGio}>{t("Đã có đề — bắt đầu tính giờ")}</button>
+            <button className="btn ghost" onClick={() => step ? setStage("result") : quit()}>
+              {step ? t("Dừng ở đây, xem điểm") : t("Quay lại")}
+            </button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   /* ================= đang làm bài ================= */
 
   if (stage === "running" && current) {
@@ -467,7 +530,7 @@ export default function Exam({
           </div>
 
           <div className="btn-row" style={{ justifyContent: "center", marginTop: 18 }}>
-            <button className="btn primary lg" onClick={() => startPaper(step + 1)}>
+            <button className="btn primary lg" onClick={() => chuanBi(step + 1)}>
               {t("Bắt đầu")} <span className="ja">{subjectName(next.subject)}</span> —{" "}
               {t2("{n} phút →", { n: EXAM_MINUTES[next.subject] })}
             </button>
@@ -496,6 +559,8 @@ export default function Exam({
       onAgain={() => leaveResult(() => setStage("setup"))}
       onSave={() =>
         leaveResult(() => {
+          if (daLuu.current) return;
+          daLuu.current = true;
           store.saveExamResult({
             id: `exam-${Date.now()}`,
             exam,

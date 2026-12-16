@@ -107,18 +107,16 @@ export function ChonDapAn({
   }, [item.id]);
 
   const pick = (y: number, value: number) => {
-    if (hien) return;
-    setChon((truoc) => {
-      const sau = [...truoc];
-      sau[y] = value;
-
-      if (sau.every((v) => v !== undefined) && !daCham.current) {
-        daCham.current = true;
-        setHien(true);
-        onCham(chamBai(sau, dapAn ?? [], soY));
-      }
-      return sau;
-    });
+    if (hien || daCham.current) return;
+    const sau = [...chon];
+    sau[y] = value;
+    setChon(sau);
+    // Gọi ở sự kiện bấm, tránh cập nhật màn cha trong lúc React tính state.
+    if (sau.every((v) => v !== undefined)) {
+      daCham.current = true;
+      setHien(true);
+      onCham(chamBai(sau, dapAn ?? [], soY));
+    }
   };
 
   /* Bàn phím: 1–5 điền vào ý còn trống đầu tiên. Với B問題 thì lần bấm đầu vào

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   batDau, dung, giayConLai, kiemTra, khoiPhucDongHo, layDongHo, luuDongHo, phutBuoi,
-  quaChang, tamDung, tiepTuc,
+  quaChang, tamDung, tiepTuc, xuLyDoiBuoi,
 } from "../src/state/useDongHo";
 
 let now = 0;
@@ -31,6 +31,10 @@ try {
   luc(12);
   batDau("K01");
   batDau("K02");
+  assert.equal(layDongHo()?.doi?.ma, "K02");
+  luc(55);
+  xuLyDoiBuoi();
+  assert.equal(layDongHo()?.chay, true);
   assert.equal(layDongHo()?.ma, "K01");
   assert.equal(con(), 25 * 60 - 12);
   luc(48);
@@ -103,6 +107,26 @@ try {
   assert.equal(kiemTra(), null);
   dung(ghi);
   assert.deepEqual(ghiNhan, [["K02", 1]]);
+  batDau("K05");
+  luc(40);
+  luuDongHo();
+  const truocKhiTat = banLuu;
+  dung(() => {});
+  luc(7200);
+  banLuu = truocKhiTat;
+  khoiPhucDongHo(() => true);
+  assert.equal(con(), 3560);
+  assert.equal(layDongHo()?.chay, false);
+  batDau("K06");
+  xuLyDoiBuoi();
+  assert.equal(layDongHo()?.chay, false);
+  batDau("K06", [10, 11, 12]);
+  xuLyDoiBuoi(ghi);
+  xuLyDoiBuoi(ghi);
+  assert.deepEqual(ghiNhan, [["K02", 1], ["K05", 1]]);
+  assert.equal(layDongHo()?.ma, "K06");
+  assert.equal(con(), 600);
+  dung(ghi);
   console.log("Đồng hồ OK · 25/10/5, tạm dừng, qua chặng, đổi buổi, mở lại, không đếm trùng.");
 } finally {
   Date.now = nowCu;

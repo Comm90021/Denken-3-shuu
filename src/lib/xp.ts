@@ -90,6 +90,7 @@ export function tinhXp(data: AppData): ThongTinXp {
   let sai = 0;
   for (const p of Object.values(data.progress ?? {})) {
     for (const h of p.history ?? []) {
+      if (h.lapLai) continue;
       if (h.result === "correct") dung += 1;
       else sai += 1;
     }

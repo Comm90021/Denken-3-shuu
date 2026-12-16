@@ -83,17 +83,6 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       else tiepTuc();
       return;
     }
-    if (cu) {
-      const hoi = t2("Dừng đồng hồ buổi {cu} và bắt đầu buổi {moi}? Số phút đã học sẽ được lưu.", {
-        cu: cu.ma, moi: ma,
-      });
-      if (cu.chay) tamDung();
-      if (!window.confirm(hoi)) {
-        if (cu.chay) tiepTuc();
-        return;
-      }
-      dung(store.themPhutHoc);
-    }
     batDau(ma, phut);
   };
 
@@ -185,8 +174,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
                     <button
                       className={`chip ${bat ? "on" : ""}`}
                       onClick={() => {
-                        store.toggleHieu(ma, i);
-                        if (!bat) chucMung({ loai: "hieu", xp: 5 });
+                        if (store.toggleHieu(ma, i)) chucMung({ loai: "hieu", xp: 5 });
                       }}
                     >
                       {bat ? <CheckCircle2 size={14} /> : null} {t("Trả lời được")}
@@ -296,6 +284,7 @@ function HangTrang({ nhan, ds, mo }: { nhan: string; ds: TrangSo[]; mo(tr: numbe
 }
 
 function DeNghi({ store, id }: { store: Store; id: string }) {
+  const phienCham = useRef(Symbol());
   const it = itemById.get(id);
   if (!it || !store.data) return <div className="hs-nho">{id}</div>;
   const tt = statusOf(store.data, id);
@@ -314,10 +303,10 @@ function DeNghi({ store, id }: { store: Store; id: string }) {
         <button className="btn xs" onClick={() => void platform.openExternal(it.url)}>
           <ExternalLink size={12} /> denken-ou
         </button>
-        <button className="btn xs success" onClick={() => store.review(id, "correct")}>
+        <button className="btn xs success" onClick={() => store.suaCham(id, "correct", phienCham.current)}>
           <ThumbsUp size={12} /> {t("Đúng")}
         </button>
-        <button className="btn xs danger" onClick={() => store.review(id, "wrong")}>
+        <button className="btn xs danger" onClick={() => store.suaCham(id, "wrong", phienCham.current)}>
           <ThumbsDown size={12} /> {t("Sai")}
         </button>
       </div>

@@ -33,6 +33,8 @@ export interface TrangThaiDongHo {
   hetHet: boolean;
   /** Phần thời gian đã học chưa cộng vào sổ. */
   chuaGhiMs: number;
+  /** Chỉ dùng trong lúc hỏi đổi buổi, không ghi vào bản khôi phục. */
+  doi?: { ma: string; phut: PhutBuoi; tiep: boolean };
 }
 
 let cur: TrangThaiDongHo | null = null;
@@ -127,13 +129,29 @@ export function khoiPhucDongHo(conHoc: (ma: string) => boolean): void {
 }
 
 export function batDau(ma: string, phut?: readonly number[]): void {
-  // Phải chốt buổi cũ bằng dung() trước khi đổi buổi.
-  if (cur) return;
+  if (cur) {
+    if (cur.ma !== ma && !cur.doi) {
+      const doi = { ma, phut: phutBuoi(phut), tiep: cur.chay };
+      phat({ ...tinhDen(cur, Date.now()), chay: false, doi });
+    }
+    return;
+  }
   const p = phutBuoi(phut);
   phat({
     ma, phut: p, chang: 0, chay: true, tuLuc: Date.now(),
     conLaiMs: p[0] * PHUT, hetHet: false, chuaGhiMs: 0,
   });
+}
+
+export function xuLyDoiBuoi(ghi?: (ma: string, phut: number) => void) {
+  if (!cur?.doi) return;
+  const { doi, ...cu } = cur;
+  if (!ghi) {
+    phat({ ...cu, chay: doi.tiep && !cu.hetHet, tuLuc: Date.now() });
+    return;
+  }
+  dung(ghi);
+  batDau(doi.ma, doi.phut);
 }
 
 export function tamDung(): void {

@@ -53,6 +53,7 @@ export interface Catalog {
 export type ItemStatus = "todo" | "correct" | "relearned" | "wrong";
 
 export interface ReviewEvent {
+  lapLai?: true;
   /** Ngày ôn, dạng YYYY-MM-DD theo giờ máy. */
   date: string;
   result: "correct" | "wrong";

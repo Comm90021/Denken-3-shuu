@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { CalendarCheck, ChevronDown } from "lucide-react";
 
 import "../../styles/vui.css";
+import { diToi } from "../../lib/vui-bus";
 import { subjectName } from "../../lib/catalog";
 import { t, t2 } from "../../lib/chu";
 import { HOC, tienDoMon } from "../../lib/hoc";
@@ -67,6 +68,9 @@ export default function TheThiThang({ data }: { data: AppData }) {
             <i style={{ width: `${tien.tong ? Math.round((tien.xong / tien.tong) * 100) : 0}%` }} />
           </div>
           <div className="vui-nho">{t2("Đã học {xong}/{tong} buổi của môn này", { xong: tien.xong, tong: tien.tong })}</div>
+          <button className="btn xs lt-thi-sau" style={{ marginTop: 6 }} onClick={() => diToi({ tab: "luyenTinh", kiemTra: sapToi.mon })}>
+            {t2("Kiểm tra 6 câu {mon}", { mon: subjectName(sapToi.mon) })}
+          </button>
           {goiYMon && (
             <>
               <button className="vui-lien-ket" onClick={() => setGoiY(!goiY)}>

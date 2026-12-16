@@ -11,7 +11,7 @@ export function kyGanNhat(ds: ThiThang[], ngay: string): ThiThang | undefined {
 }
 
 /** Ưu tiên việc đang làm. Buổi cần học trước là gợi ý riêng, vẫn cho vào môn sắp thi. */
-export function goiYBuoi(hs: AppData["hocSach"], dongHo: string | undefined, ky?: ThiThang) {
+export function goiYBuoi(hs: AppData["hocSach"], dongHo: string | undefined, ky?: Pick<ThiThang, "mon">) {
   const dangChay = dongHo ? timBuoi(dongHo) : undefined;
   const ganDay = Object.keys(hs)
     .filter((ma) => timBuoi(ma))

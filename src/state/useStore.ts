@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { newlyEarned } from "../lib/badges";
 import { itemById } from "../lib/catalog";
-import { applyReview, emptyProgress, todayISO } from "../lib/srs";
+import { applyReview, demHieu, suaLuot, emptyProgress, todayISO } from "../lib/srs";
 import { computeOverview } from "../lib/stats";
 import { platform } from "../platform";
 import type {
@@ -43,6 +43,7 @@ export interface Store {
   clearJustEarned(): void;
 
   review(id: string, result: "correct" | "wrong"): void;
+  suaCham(id: string, result: "correct" | "wrong", phien: symbol): void;
 
   addNote(id: string): string;
   setNoteText(id: string, noteId: string, text: string): void;
@@ -75,9 +76,9 @@ export interface Store {
   setBuoiXong(ma: string, xong: boolean): void;
   /**
    * Bật/tắt "tự trả lời được" cho câu hỏi hiểu thứ `i` của buổi `ma`.
-   * Bật thì hoatDong[hôm nay].hieu += 1; tắt thì không trừ.
+   * Mỗi câu chỉ cộng lần đầu bật trong ngày trên máy này.
    */
-  toggleHieu(ma: string, i: number): void;
+  toggleHieu(ma: string, i: number): boolean;
   setBuoiDanhGia(ma: string, danhGia: 0 | 1 | 2 | 3): void;
   setBuoiGhiChu(ma: string, text: string): void;
   /**
@@ -278,14 +279,27 @@ export function useStore(): Store {
 
   /* ---------------- các hành động ---------------- */
 
+  const banChup = useRef(new Map<string, { truoc: ItemProgress; sau: ItemProgress; phien: symbol }>());
   const review = useCallback(
-    (id: string, result: "correct" | "wrong") => {
+    (id: string, result: "correct" | "wrong", phien?: symbol) => {
+      const anh = banChup.current.get(id);
       update((current) => {
         const today = todayISO();
         const item = itemById.get(id);
-        const next = withProgress(current, id, (progress) =>
-          applyReview(progress, result, today),
-        );
+        const p = current.progress[id] ?? emptyProgress();
+        const logCu = current.dailyLog[today];
+        if (anh && phien === anh.phien && p.history === anh.sau.history && p.doneDate === today && (logCu || p.history.at(-1)?.lapLai)) {
+          if (p.history.at(-1)?.result === result) return current;
+          const { moi, ngay } = suaLuot(anh.truoc, p, result, logCu ?? { reviewed: 0, correct: 0, wrong: 0, bySubject: {} });
+          const next = withProgress(current, id, () => moi);
+          banChup.current.set(id, { ...anh, sau: next.progress[id]! });
+          return logCu ? { ...next, dailyLog: { ...current.dailyLog, [today]: ngay } } : next;
+        }
+        const next = withProgress(current, id, () => applyReview(p, result, today));
+        const sau = next.progress[id]!;
+        if (phien) banChup.current.set(id, { truoc: p, sau, phien });
+        else banChup.current.delete(id);
+        if (sau.history.at(-1)?.lapLai) return next;
 
         const log = current.dailyLog[today] ?? {
           reviewed: 0,
@@ -522,8 +536,25 @@ export function useStore(): Store {
     [update],
   );
 
+  // Sổ phụ cục bộ như đồng hồ, không thêm trường vào dữ liệu đồng bộ.
+  const daDem = useRef<{ ngay: string; ds: readonly string[] }>({ ngay: "", ds: [] });
   const toggleHieu = useCallback(
-    (ma: string, i: number) =>
+    (ma: string, i: number) => {
+      const ngay = todayISO();
+      const khoa = "hocSach.demHieu";
+      if (daDem.current.ngay !== ngay) {
+        daDem.current = { ngay, ds: [] };
+        try {
+          const cu = JSON.parse(localStorage.getItem(khoa) ?? "null");
+          if (cu?.ngay === ngay && Array.isArray(cu.ds)) daDem.current.ds = cu.ds;
+        } catch { /* WebView có thể chặn lưu cục bộ */ }
+      }
+      const cuDem = daDem.current.ds;
+      const ds = data?.hocSach?.[ma]?.hieu.includes(i) ? cuDem : demHieu(cuDem, ma, i);
+      if (ds !== cuDem) {
+        daDem.current.ds = ds;
+        try { localStorage.setItem(khoa, JSON.stringify(daDem.current)); } catch { /* giữ trong phiên */ }
+      }
       update((current) => {
         const cu = current.hocSach?.[ma]?.hieu ?? [];
         const dangBat = cu.includes(i);
@@ -534,9 +565,11 @@ export function useStore(): Store {
             : [...b.hieu, i].sort((a, c) => a - c),
         }));
         // Tắt thì không trừ: hoạt động chỉ cộng.
-        return dangBat ? moi : congHoatDong(moi, { hieu: 1 });
-      }),
-    [update],
+        return dangBat || ds === cuDem ? moi : congHoatDong(moi, { hieu: 1 });
+      });
+      return ds !== cuDem;
+    },
+    [data, update],
   );
 
   const setBuoiDanhGia = useCallback(
@@ -630,6 +663,7 @@ export function useStore(): Store {
     justEarned,
     clearJustEarned,
     review,
+    suaCham: review,
     addNote,
     setNoteText,
     removeNote,
