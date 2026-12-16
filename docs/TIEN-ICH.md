@@ -35,6 +35,67 @@ demHoatDong, luuThiThang, xoaThiThang` (+ các hành động cũ: `review`, `upd
 
 XP, cấp độ, nhiệm vụ hằng ngày KHÔNG lưu: tính lại từ AppData (`src/lib/xp.ts`, `src/lib/nhiem-vu.ts`).
 
+## v8 — Sổ lỗi, tự làm và hẹn làm lại
+
+### Sổ lỗi
+
+`AppData.soLoi` lưu cả lỗi đang mở, lỗi đã sửa và bia mộ. Mỗi `MucSoLoi` có
+`id` dạng `loi-<thời gian cơ số 36>-<ngẫu nhiên>`, hai mốc ISO `taoLuc` và
+`updatedAt`, `loai`, `ghiChu` (có thể rỗng) và `daSua`. Khi còn mở, `daSua`
+là `null`. Khi đã sửa, trường này ghi ngày `YYYY-MM-DD`. Xoá thì giữ mục với
+`daXoa: true` để lần đồng bộ sau không làm lỗi sống lại.
+
+`NHAN_LOAI_LOI` trong `src/lib/so-loi.ts` tra nhãn theo mã
+`khai-niem` (Khái niệm), `cong-thuc` (Công thức), `don-vi` (Đơn vị),
+`tinh-toan` (Tính toán), `doc-de` (Đọc đề), `quen` (Quên) và `khac` (Khác).
+Có thể gắn lỗi với `sach`, `trang`, `maBuoi`, `itemId` hoặc `dangId`.
+`viTriTuCau` lấy trang đầu mục trong sách JP và mã buổi gắn với câu.
+`viTriTuDang` lấy buổi đầu học mục đó nếu có. Dạng nền GOC không có vị trí sách.
+`soLoiDangMo` xếp lỗi mới tạo trước. `locSoLoi` có thể lấy cả lỗi đã sửa,
+còn `tongHopLoai` trả về các cặp `{ loai, so }` từ nhiều đến ít.
+
+### Tự làm và làm lại
+
+- `batDauTuLam` là ngày đầu theo dõi theo giờ máy. Trước ngày đó, câu đúng
+  chưa rõ có cần trợ giúp hay không. Lượt đúng sau khi xem gợi ý hoặc lời giải
+  có `troGiup: true`, giữ trạng thái đúng, về cấp 1 và hẹn ngày mai. Lượt
+  chấm lặp trong ngày có `lapLai: true`, không tăng cấp, XP hay `dailyLog`.
+- Mỗi dạng luyện tính đếm `tuLam` (tự làm đúng), `dungGoiY` (đúng sau khi xem
+  gợi ý) và `moGoiY` (đã xem trước khi nộp, kể cả sai). Chỉ tự làm đúng mới
+  nối `chuoi`. Sai hoặc xem gợi ý thì hẹn `henLamLai` vào ngày mai, `chang` 1.
+  Tự làm đúng từ ngày hẹn trở đi thì chuyển sang `chang` 2, hẹn sau 7 ngày
+  tính từ lần làm đó. Qua chặng 2 thì bỏ cả ngày hẹn và chặng. Tự làm đúng
+  sớm hơn ngày hẹn vẫn giữ lịch cũ. `lamLai1` và `lamLai7` lưu
+  `[số lần làm khi đến hạn, số lần tự làm đúng]` theo chặng trước khi đổi lịch.
+- `tinhTuLam(data, today)` trả về `cauHoi` theo ba khoảng `1–2`, `3–6`, `≥7`
+  ngày, hai nhóm phiếu `lamLai1`, `lamLai7` và tổng `troGiup` (lượt câu có
+  trợ giúp cộng `moGoiY`). Mỗi nhóm có `lan`, `tuLamDung`, `duDuLieu` (từ 5 lần).
+  Chỉ tính câu từ ngày bắt đầu đến hôm nay, bỏ lượt lặp. Lượt trước ngày bắt
+  đầu vẫn làm mốc tính khoảng cách. Lượt đầu tiên còn lưu không có khoảng cách.
+- `banDoChuong(data, mon)` trả về từng `chuong` theo thứ tự sách và bốn danh
+  sách id theo lần chấm gần nhất bỏ qua lượt lặp. `chuaLam` chưa có lần chấm,
+  `canLamLai` sai hoặc cần trợ giúp, `dungChuaRo` đúng trước mốc,
+  `tuLamDung` tự làm đúng từ mốc trở đi. Chương có phiếu thêm `tongDang` và
+  `dangChac`. Dạng chắc đã tự làm đúng ít nhất một lần và không còn hẹn.
+
+### Di trú và đồng bộ
+
+`normalise` và `parseBackup` giữ dữ liệu v7, gồm cả lịch sử chấm. Sổ trước
+v8 hoặc thiếu ngày bắt đầu hợp lệ lấy ngày địa phương khi đọc. Thiếu sổ lỗi
+thì dùng `[]`. Bỏ mục hỏng, đổi loại lạ thành `khac`. Chỉ nhận tên file PDF
+của bốn môn với đuôi `_JP.pdf` hoặc `_VI.pdf` và số trang nguyên dương tính
+từ 1. Tên sai thì bỏ cả tên và trang. Không điền số 0, cờ sai hoặc cặp rỗng
+vào các trường tuỳ chọn mới của sổ cũ.
+
+- Gộp sổ lỗi theo `id` như thi tháng. Bản có `updatedAt` mới hơn thắng kể cả
+  bia mộ. Máy thiếu sổ lỗi không xoá mục nào. Giữ `batDauTuLam` hợp lệ sớm nhất.
+- Lấy số lớn hơn cho từng bộ đếm mới và từng phần tử của hai cặp làm lại.
+  Lấy cả `henLamLai` và `chang` theo bên có `lanCuoi` mới hơn, kể cả khi đã
+  hết hẹn. Cùng ngày thì ưu tiên bên còn hẹn, rồi đến ngày hẹn sớm hơn.
+- Giữ cả `troGiup` và `lapLai` trong lịch sử của bên thắng khi gộp khối ôn tập.
+
+Chạy `npm run test:v8` và `npm run test:sync` để kiểm tra bằng dữ liệu trong bộ nhớ.
+
 ## Kênh sự kiện — `src/lib/vui-bus.ts`
 
 - `chucMung({loai, xp?, tieuDe?, noiDung?})` → lớp phủ vui (pháo giấy, âm thanh, "+XP").

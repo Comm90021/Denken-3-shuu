@@ -17,9 +17,11 @@ import {
   DEFAULT_SETTINGS,
   EXAM_DATE_CU,
   MOC_3SHU,
+  NHAN_LOAI_LOI,
   SCHEMA_VERSION,
   THI_THANG_MAU,
 } from "./defaults";
+import { todayISO } from "./srs";
 import type {
   AppData,
   Attachment,
@@ -30,7 +32,9 @@ import type {
   HoatDongNgay,
   ItemProgress,
   LinkEntry,
+  LoaiLoi,
   LuyenTinhDang,
+  MucSoLoi,
   NoteEntry,
   SubjectKey,
   ThiThang,
@@ -38,6 +42,27 @@ import type {
 
 const KHOA_NGAY = /^\d{4}-\d{2}-\d{2}$/;
 const CAC_MON: SubjectKey[] = ["riron", "denryoku", "kikai", "houki"];
+
+/** So lại ngày trên lịch vì Date.parse vẫn nhận cả 31/2 rồi đẩy sang tháng 3. */
+export function ngayHopLe(value: unknown): value is string {
+  if (typeof value !== "string" || !KHOA_NGAY.test(value)) return false;
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === value;
+}
+
+function mocHopLe(value: unknown): value is string {
+  return typeof value === "string" && ngayHopLe(value.slice(0, 10)) &&
+    value[10] === "T" && Number.isFinite(Date.parse(value));
+}
+
+function soDuong(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
+function capLamLai(value: unknown): value is [number, number] {
+  return Array.isArray(value) && value.length === 2 && soDuong(value[0]) &&
+    Number.isSafeInteger(value[1]) && value[1] >= 0 && value[1] <= value[0];
+}
 
 /** Số đếm: hữu hạn, không âm, làm tròn xuống. Rác -> 0. */
 function dem(value: unknown): number {
@@ -105,15 +130,58 @@ function cleanLuyenTinh(input: unknown): Record<string, LuyenTinhDang> {
     if (typeof value !== "object" || value === null) continue;
     const e = value as Record<string, unknown>;
     const chuoi = dem(e.chuoi);
-    out[id] = {
+    const dang: LuyenTinhDang = {
       lam: dem(e.lam),
       dung: dem(e.dung),
       lanCuoi: typeof e.lanCuoi === "string" && KHOA_NGAY.test(e.lanCuoi) ? e.lanCuoi : "",
       chuoi,
       chuoiMax: Math.max(dem(e.chuoiMax), chuoi),
     };
+    for (const k of ["tuLam", "dungGoiY", "moGoiY"] as const) {
+      if (soDuong(e[k])) dang[k] = e[k];
+    }
+    if (ngayHopLe(e.henLamLai)) dang.henLamLai = e.henLamLai;
+    if (e.chang === 1 || e.chang === 2) dang.chang = e.chang;
+    if (capLamLai(e.lamLai1)) dang.lamLai1 = e.lamLai1;
+    if (capLamLai(e.lamLai7)) dang.lamLai7 = e.lamLai7;
+    out[id] = dang;
   }
   return out;
+}
+
+/** Giữ ghi chú ngay cả khi chỗ đánh dấu trong sách không hợp lệ. */
+export function lienKetSoLoi(e: Partial<MucSoLoi>) {
+  const sach = typeof e.sach === "string" && /^(RIRON|DENRYOKU|KIKAI|HOUKI)_(JP|VI)\.pdf$/.test(e.sach);
+  return {
+    ...(sach ? { sach: e.sach } : {}),
+    ...(sach && soDuong(e.trang) ? { trang: e.trang } : {}),
+    ...(typeof e.maBuoi === "string" && e.maBuoi.trim() ? { maBuoi: e.maBuoi } : {}),
+    ...(typeof e.itemId === "string" && e.itemId.trim() ? { itemId: e.itemId } : {}),
+    ...(typeof e.dangId === "string" && e.dangId.trim() ? { dangId: e.dangId } : {}),
+  };
+}
+
+function cleanSoLoi(input: unknown): MucSoLoi[] {
+  if (!Array.isArray(input)) return [];
+  const out = new Map<string, MucSoLoi>();
+  for (const value of input) {
+    if (typeof value !== "object" || value === null) continue;
+    const e = value as Partial<MucSoLoi>;
+    if (typeof e.id !== "string" || !e.id.trim() || !mocHopLe(e.taoLuc) ||
+        !mocHopLe(e.updatedAt) || typeof e.ghiChu !== "string" ||
+        (e.daSua !== null && !ngayHopLe(e.daSua))) continue;
+    const cu = out.get(e.id);
+    if (cu && cu.updatedAt >= e.updatedAt) continue;
+    const loai: LoaiLoi = typeof e.loai === "string" && Object.hasOwn(NHAN_LOAI_LOI, e.loai)
+      ? e.loai : "khac";
+    out.set(e.id, {
+      id: e.id, taoLuc: e.taoLuc, updatedAt: e.updatedAt, loai, ghiChu: e.ghiChu,
+      ...lienKetSoLoi(e),
+      daSua: e.daSua,
+      ...(e.daXoa === true ? { daXoa: true } : {}),
+    });
+  }
+  return [...out.values()];
 }
 
 function cleanThiThang(input: unknown): ThiThang[] {
@@ -368,6 +436,9 @@ export function normalise(input: unknown, fallback: AppData): AppData {
     hoatDong: cleanHoatDong(raw.hoatDong),
     luyenTinh: cleanLuyenTinh(raw.luyenTinh),
     thiThang,
+    soLoi: cleanSoLoi(raw.soLoi),
+    batDauTuLam: Number(raw.schemaVersion) >= 8 && ngayHopLe(raw.batDauTuLam)
+      ? raw.batDauTuLam : todayISO(),
   };
 }
 

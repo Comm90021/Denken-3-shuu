@@ -7,7 +7,8 @@
  * đây, cả hai bên cùng nhập từ một chỗ.
  */
 
-import type { AppData, Settings, ThiThang } from "./types";
+import { todayISO } from "./srs";
+import type { AppData, LoaiLoi, Settings, ThiThang } from "./types";
 
 // v2 bỏ phần từ vựng/Quizlet.
 // v3 đổi một ghi chú/một link thành danh sách nhiều ghi chú và nhiều link.
@@ -15,7 +16,19 @@ import type { AppData, Settings, ThiThang } from "./types";
 // v5 mỗi lượt thi lưu thêm bài làm từng câu (scores[].answers).
 // v6 thêm dấu sao do người dùng tự đánh (progress[].starred).
 // v7 thêm hocSach, hoatDong, luyenTinh, thiThang.
-export const SCHEMA_VERSION = 7;
+// v8 thêm sổ lỗi, phân biệt tự làm với xem gợi ý và hẹn làm lại phiếu.
+export const SCHEMA_VERSION = 8;
+
+// Dùng cả khi đọc sổ trong Electron, nơi không thể nhập so-loi.ts (cần hoc.ts).
+export const NHAN_LOAI_LOI: Record<LoaiLoi, string> = {
+  "khai-niem": "Khái niệm",
+  "cong-thuc": "Công thức",
+  "don-vi": "Đơn vị",
+  "tinh-toan": "Tính toán",
+  "doc-de": "Đọc đề",
+  quen: "Quên",
+  khac: "Khác",
+};
 
 /** Ngày thi mặc định cũ của app; sổ chưa từng đổi ngày thi sẽ được dời sang MOC_3SHU. */
 export const EXAM_DATE_CU = "2027-03-21";
@@ -45,6 +58,8 @@ export function emptyAppData(): AppData {
     hoatDong: {},
     luyenTinh: {},
     thiThang: [],
+    soLoi: [],
+    batDauTuLam: todayISO(),
   };
 }
 

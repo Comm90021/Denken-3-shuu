@@ -1,4 +1,5 @@
 /* Kiểm thử luật gộp dữ liệu hai máy, đồng bộ GitHub, chuông báo hết giờ. */
+import { isDeepStrictEqual } from "node:util";
 import { syncOnce } from "../src/lib/cloud";
 import { EXAM_DATE_CU, MOC_3SHU, SCHEMA_VERSION, THI_THANG_MAU } from "../src/lib/defaults";
 import type { SyncConfig } from "../src/lib/cloud";
@@ -41,6 +42,8 @@ function blank(): AppData {
     hoatDong: {},
     luyenTinh: {},
     thiThang: [],
+    soLoi: [],
+    batDauTuLam: "2026-12-10",
   };
 }
 
@@ -776,6 +779,27 @@ async function kiemThuOffline(): Promise<void> {
 }
 
 async function kiemThuKhoAndroid(): Promise<void> {
+  // Dùng kho thật trên đĩa giả, đi từ file v7 qua đồng bộ với v8 rồi mở lại.
+  {
+    const { fs, dia } = fakeFs();
+    const cu: Partial<AppData> = { ...soTay("ghi từ v7"), schemaVersion: 7 };
+    delete cu.soLoi;
+    delete cu.batDauTuLam;
+    dia.set("data.json", JSON.stringify(cu));
+    const kho = taoKhoAndroid(fs);
+    const pc = blank();
+    pc.soLoi = [{
+      id: "loi-abc-123", taoLuc: pc.createdAt, updatedAt: pc.updatedAt,
+      loai: "doc-de", ghiChu: "Đọc kỹ câu hỏi", daSua: null,
+    }];
+    const { data } = mergeData(null, await kho.load(), pc);
+    check((await kho.save(data)).ok, "Android: lưu sổ v7 đã gộp với máy v8");
+    const lai = await taoKhoAndroid(fs).load();
+    check(lai.schemaVersion === 8 && isDeepStrictEqual(lai.progress, cu.progress) &&
+      isDeepStrictEqual(lai.soLoi, pc.soLoi) && lai.batDauTuLam === pc.batDauTuLam,
+      "Android: mở lại còn nguyên tiến độ v7 và sổ lỗi v8");
+  }
+
   /* --- 13c-1. Đường bình thường: ghi rồi mở lại vẫn còn --- */
   {
     const { fs, dia } = fakeFs();
@@ -1357,7 +1381,7 @@ async function kiemThuKhoAndroid(): Promise<void> {
   };
 
   const a = normalise(clone(sachV6), trang);
-  check(a.schemaVersion === 7, "v6 lên v7: schemaVersion = 7");
+  check(a.schemaVersion === SCHEMA_VERSION, "v6 lên phiên bản hiện hành");
   check(
     a.thiThang.length === 3 && a.thiThang.every((k) => k.updatedAt > "2026"),
     "v6 lên v7: gieo đúng 3 kỳ thi tháng có updatedAt",
@@ -1501,6 +1525,65 @@ async function kiemThuKhoAndroid(): Promise<void> {
   check(!!g2.hocSach["K01"] && g2.thiThang.length === 4, "vắng ở máy này: nhận đủ từ máy kia");
   const g3 = mergeData(null, clone(pc), clone(pc)).report;
   check(describeMerge(g3).includes("giống nhau"), "describeMerge vẫn chạy với dữ liệu v7");
+}
+
+/* ---- 18. v8: gộp cả hai chiều, kể cả khi một máy còn dùng v7 ---- */
+{
+  const pc = blank();
+  const phone = blank();
+  const som = "2026-12-10T08:00:00.000Z";
+  const muon = "2026-12-11T08:00:00.000Z";
+  phone.batDauTuLam = "2026-12-09";
+  const loi = { id: "a", taoLuc: som, updatedAt: som, loai: "quen" as const, ghiChu: "", daSua: null };
+  pc.soLoi = [loi, { ...loi, id: "b", updatedAt: muon, ghiChu: "đã sửa" }, { ...loi, id: "c" }];
+  phone.soLoi = [
+    { ...loi, updatedAt: muon, daXoa: true }, { ...loi, id: "b", daXoa: true }, { ...loi, id: "d" },
+  ];
+  const cu = { lam: 9, dung: 6, lanCuoi: "2026-12-10", chuoi: 1, chuoiMax: 4 };
+  const mai = { ...cu, henLamLai: "2026-12-11", chang: 1 as const };
+  const tuan = { ...cu, henLamLai: "2026-12-17", chang: 2 as const };
+  pc.luyenTinh = {
+    a: { ...mai, tuLam: 3, moGoiY: 2, lamLai1: [3, 1], lamLai7: [1, 1] },
+    b: cu, c: { ...cu, lanCuoi: "2026-12-11" }, d: cu, e: mai, f: mai,
+  };
+  phone.luyenTinh = {
+    a: { ...tuan, tuLam: 2, dungGoiY: 2, moGoiY: 4, lamLai1: [2, 2], lamLai7: [3, 0] },
+    b: tuan, c: tuan, d: cu, e: { ...tuan, lanCuoi: "2026-12-11" },
+  };
+  // Máy ghi chú sau phải nhận cả lịch sử của máy chấm sau.
+  const cham = prog("correct", muon);
+  cham.history = [
+    { date: "2026-12-11", result: "correct", level: 1, troGiup: true },
+    { date: "2026-12-11", result: "wrong", level: 1, lapLai: true },
+  ];
+  pc.progress.a = cham;
+  phone.progress.a = { ...prog("wrong", som), updatedAt: "2026-12-11T09:00:00.000Z", starred: true };
+  const v7 = { ...blank(), schemaVersion: 7 } as Partial<AppData>;
+  delete v7.batDauTuLam;
+  delete v7.soLoi;
+  for (const [local, remote] of [[pc, phone], [phone, pc]] as const) {
+    const { data } = mergeData(null, local, remote);
+    const ds = data.soLoi;
+    check(ds.map(m => m.id).join() === "a,b,c,d" && ds[0]?.daXoa === true &&
+      !ds[1]?.daXoa && ds[1]?.ghiChu === "đã sửa", "sổ lỗi hợp theo id, kể cả bia mộ mới và cũ");
+    check(data.batDauTuLam === phone.batDauTuLam, "giữ ngày bắt đầu sớm hơn");
+    const { a, b, c, d, e, f } = data.luyenTinh;
+    check(isDeepStrictEqual(a, { ...mai, tuLam: 3, dungGoiY: 2, moGoiY: 4, lamLai1: [3, 2], lamLai7: [3, 1] }),
+      "max từng bộ đếm và từng phần tử, cùng ngày lấy hẹn sớm kèm chặng");
+    check(isDeepStrictEqual(b, tuan), "cùng ngày một bên hết hẹn thì giữ bên còn hẹn");
+    check(isDeepStrictEqual(c, pc.luyenTinh.c) && isDeepStrictEqual(e, phone.luyenTinh.e),
+      "lấy trọn lịch của bên làm sau, kể cả khi đã hết hẹn");
+    check(isDeepStrictEqual(d, cu) && isDeepStrictEqual(f, mai), "không thêm trường vắng ở cả hai máy hoặc dạng chỉ có một bên");
+    check(data.progress.a?.starred && isDeepStrictEqual(data.progress.a.history, cham.history),
+      "gopOnTap giữ cả troGiup và lapLai cùng với dấu sao mới");
+    const gop = local === pc ? mergeData(null, pc, v7 as AppData) : mergeData(null, v7 as AppData, pc);
+    check(gop.data.schemaVersion === 8 && isDeepStrictEqual(gop.data.soLoi, pc.soLoi) &&
+      gop.data.batDauTuLam === pc.batDauTuLam, "máy v7 thiếu sổ lỗi và ngày bắt đầu không xoá dữ liệu v8");
+    const lap = mergeData(data, clone(data), clone(data)).data;
+    check(isDeepStrictEqual({ ...lap, updatedAt: data.updatedAt }, data), "gộp lại sổ v8 không tăng đếm hoặc đổi lịch");
+  }
+  check(mergeData(null, { ...pc, batDauTuLam: "2025-02-29" }, phone).data.batDauTuLam === phone.batDauTuLam,
+    "bỏ ngày bắt đầu không có trên lịch");
 }
 
 /* ---- 15. Lời nhắc hết giờ trên Windows ---- */

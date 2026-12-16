@@ -59,6 +59,8 @@ export interface ReviewEvent {
   result: "correct" | "wrong";
   /** Cấp độ ôn SAU khi ghi nhận kết quả. */
   level: number;
+  /** v8: làm đúng nhưng đã xem gợi ý hoặc lời giải trước khi trả lời. */
+  troGiup?: true;
 }
 
 export type AttachmentKind = "image" | "pdf" | "docx" | "other";
@@ -230,10 +232,42 @@ export interface LuyenTinhDang {
   dung: number;
   /** Ngày làm gần nhất YYYY-MM-DD. */
   lanCuoi: string;
-  /** Chuỗi đúng liên tiếp hiện tại (sai thì về 0). */
+  /** Từ v8 chỉ tính chuỗi tự làm đúng, sai hoặc xem gợi ý thì về 0. */
   chuoi: number;
   /** Chuỗi đúng liên tiếp dài nhất từng đạt. */
   chuoiMax: number;
+  /** v8: số lần tự làm đúng, đúng nhờ gợi ý, mở gợi ý trước khi nộp (kể cả sai). */
+  tuLam?: number;
+  dungGoiY?: number;
+  moGoiY?: number;
+  /** Ngày hẹn làm lại không xem gợi ý (YYYY-MM-DD), chặng 1 ngày hoặc 7 ngày. */
+  henLamLai?: string;
+  chang?: 1 | 2;
+  /** [số lần làm lại khi đến hạn, số lần tự làm đúng] của từng chặng. */
+  lamLai1?: [number, number];
+  lamLai7?: [number, number];
+}
+
+/** v8: loại lỗi trong sổ lỗi. */
+export type LoaiLoi = "khai-niem" | "cong-thuc" | "don-vi" | "tinh-toan" | "doc-de" | "quen" | "khac";
+
+/** v8: một mục trong sổ lỗi, gắn với chỗ cần xem lại. */
+export interface MucSoLoi {
+  id: string;
+  taoLuc: string;
+  /** Mốc sửa gần nhất (ISO), kể cả khi xoá. */
+  updatedAt: string;
+  loai: LoaiLoi;
+  ghiChu: string;
+  /** Tên file sách và số trang trong PDF (đếm từ 1). */
+  sach?: string;
+  trang?: number;
+  maBuoi?: string;
+  itemId?: string;
+  dangId?: string;
+  /** Ngày đánh dấu đã sửa (YYYY-MM-DD), null nếu còn mở. */
+  daSua: string | null;
+  daXoa?: boolean;
 }
 
 /** Một kỳ thi tháng của lớp (học bổng: cần ≥ nguong %). */
@@ -314,6 +348,10 @@ export interface AppData {
   luyenTinh: Record<string, LuyenTinhDang>;
   /** v7: lịch thi tháng của lớp (kể cả bia mộ daXoa). */
   thiThang: ThiThang[];
+  /** v8: sổ lỗi, kể cả bia mộ daXoa. */
+  soLoi: MucSoLoi[];
+  /** v8: trước ngày này (YYYY-MM-DD) chưa phân biệt tự làm với xem gợi ý. */
+  batDauTuLam: string;
 }
 
 /** Kết quả sau một lần nhập từ Excel, để báo lại cho người dùng. */
