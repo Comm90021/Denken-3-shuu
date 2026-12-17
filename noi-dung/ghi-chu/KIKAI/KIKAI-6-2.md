@@ -27,9 +27,13 @@ muc: C
   - Mồi bằng スタータ式 (点灯管, khí argon, mồi bằng グロー放電): khi ngắt thì スパイク電圧 của chấn lưu làm đèn sáng (例題5 (1), 例題6 đáp án (5)).
   - ラピッドスタート式: không cần 点灯管, sáng trong khoảng 1 giây, mồi được ở điện áp thấp (nói ngược lại là sai, 例題5 (2)). インバータ式 không nhấp nháy, 50/60 Hz dùng chung, điều chỉnh độ sáng được (例題5 (3), (4), (5)).
   - Hiệu suất ランプ約40–90 lm/W, tuổi thọ 5 000–15 000 giờ. Bật tắt nhiều làm ngắn tuổi thọ điện cực.
+
+![Cấu tạo, mạch mồi tắcte và nguyên lý phát sáng của đèn huỳnh quang](hinh/kikai62_huynhquang.svg)
 - **Phân bố sáng (例題4):** tấm phẳng khuếch tán có $I_\theta = I_{90}\sin\theta$ (表6・1). Đèn tấm đặt nằm ngang là đáp án (4).
 - **Sợi đốt và halogen:** sợi đốt 10–20 lm/W, tuổi thọ 1 000 giờ. Halogen: bóng thạch anh, ハロゲンサイクル chống đen bóng, màng hồng ngoại làm tăng hiệu suất (例題7, đáp án (3)). Điện áp cao hơn 10 % thì tuổi thọ chỉ còn khoảng 30 %.
 - **LED:** hiệu suất tổng 1–2 lần đèn huỳnh quang, tuổi thọ khoảng 40 000 giờ. LED trắng là LED xanh cộng lớp huỳnh quang vàng.
+
+![LED: mối nối pn phân cực thuận, điện tử và lỗ trống tái hợp phát photon](hinh/kikai62_led.svg)
 
 Sau khi đọc sách, tự làm 例題3–7 [[sach:KIKAI_JP:242]] mà không nhìn lời giải.
 

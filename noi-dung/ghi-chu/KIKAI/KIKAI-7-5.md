@@ -45,6 +45,8 @@ Qmj = Qh*T*3.6       #= 151.2
 
 Điện tiêu thụ là {{Pe:.1f}} kW, điện năng {{W:.1f}} kW·h, nhiệt cung cấp {{Qmj:.1f}} MJ.
 
+![Bơm nhiệt theo ví dụ của bài và đặc tính rủ của nguồn hàn hồ quang](hinh/kikai75_bom_nhiet_han.svg)
+
 Sau khi đọc sách, tự làm 例題25–31 [[sach:KIKAI_JP:305]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

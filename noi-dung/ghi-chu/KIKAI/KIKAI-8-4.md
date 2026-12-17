@@ -23,6 +23,10 @@ muc: C
 | 逆転ブレーキ (逆相制動) | Đảo nối nguồn, sinh mômen ngược (プラッギング) | Máy cán |
 | 機械式ブレーキ | Má phanh ép vào bánh phanh, sinh nhiệt, mòn | Đi kèm hãm điện |
 
+Hình: mômen theo độ trượt (hãm tái sinh ứng với trượt âm, hãm ngược với trượt lớn hơn 1) và tần số biến tần lúc tăng tốc, hãm.
+
+![Mômen theo độ trượt: vùng động cơ, hãm tái sinh, hãm ngược; tần số biến tần](hinh/kikai84_ham.svg)
+
 - **Xe điện một chiều** (表8・2): đổi điện áp (抵抗制御, 直並列制御, チョッパ制御) hoặc từ thông (界磁タップ制御, 界磁分流制御).
 - **Xe điện xoay chiều** (表8・3): chỉnh lưu (タップ制御, 位相制御, 弱め界磁) hoặc biến tần (滑り周波数制御, ベクトル制御).
 - **Định mức** (図8・17): 連続, 短時間 (xe điện 60 phút), 反復, 等価定格.

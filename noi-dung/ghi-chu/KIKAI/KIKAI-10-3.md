@@ -26,6 +26,11 @@ Pin thứ cấp (二次電池) nạp lại được vì phản ứng hóa học 
 - **Pin chì** (鉛蓄電池): điện áp danh định 2 V mỗi ngăn, giảm dần khi phóng (例題13 (2) đúng).
   - Phóng: $\mathrm{Pb + PbO_2 + 2H_2SO_4 \rightarrow 2PbSO_4 + 2H_2O}$.
   - Sạc (chiều ngược lại, theo 例題11): cực dương bị oxy hóa (PbSO₄ → PbO₂, nhả electron); cực âm bị khử (PbSO₄ → Pb). Khi phóng thì ngược lại: cực dương khử, cực âm oxy hóa.
+
+Hình so sánh phản ứng ở hai bản cực và chiều electron khi phóng và khi sạc.
+
+![Ắc quy chì: phản ứng hai cực và chiều electron khi phóng và khi sạc](hinh/kikai103_ac_quy_chi.svg)
+
   - Khi sạc xong, cực dương màu nâu đen, cực âm màu xám trắng (例題12 (4) đúng).
   - Điện áp khi sạc tăng chậm, rồi tăng nhanh ở cuối; nước bị điện phân, H₂ và O₂ thoát ra nhiều. Điện áp không dừng ở 2.4 V (例題12 (2) sai, (3) đúng).
   - Tỉ trọng dịch: 1.20–1.30 khi sạc xong; khi phóng thì **giảm**, vì H₂SO₄ bị dùng và sinh nước (例題13 (3) sai).

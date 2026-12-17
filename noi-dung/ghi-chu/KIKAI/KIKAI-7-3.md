@@ -39,6 +39,8 @@ P = Q/(3600*T*eta)   #= 5.472
 
 Nhiệt cần là {{Q:.0f}} kJ, công suất điện cần là {{P:.2f}} kW.
 
+![Nhiệt độ theo thời gian khi đun nước (ví dụ) và các đoạn ngang ẩn nhiệt khi nóng chảy, hóa hơi](hinh/kikai73_dun_nong.svg)
+
 Sau khi đọc sách, tự làm 例題10–17 [[sach:KIKAI_JP:286]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

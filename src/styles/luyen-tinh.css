@@ -91,3 +91,17 @@
   .lt-the, .lt-the.ket-sai, .lt-pa.dung, .lt-phan-hoi { animation: none; }
   .lt-pa, .lt-thanh-tien { transition: none; }
 }
+
+/* Xem mạch: dải hình của bài giảng ngay trên thẻ bài */
+.lt-hinh { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.lt-hinh-dai { display: flex; gap: 10px; overflow-x: auto; width: 100%; padding-bottom: 4px; scroll-snap-type: x proximity; }
+.lt-hinh-o { margin: 0; flex: 0 0 auto; max-width: 100%; width: min(420px, 100%); scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; }
+.lt-hinh-nut { padding: 0; border: 1px solid var(--divider, rgba(128,128,128,.3)); background: #fff; border-radius: 8px; cursor: zoom-in; overflow: hidden; display: block; }
+.lt-hinh-nut img { display: block; width: 100%; height: auto; max-height: 260px; object-fit: contain; background: #fff; }
+.lt-hinh-o figcaption { font-size: 12px; line-height: 1.4; color: var(--text-2, inherit); }
+.lt-hinh-phong { position: fixed; inset: 0; z-index: 700; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.78); backdrop-filter: blur(3px); }
+.lt-hinh-phong-o { margin: 0; max-width: 95vw; max-height: 92vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lt-hinh-phong-o img { max-width: 95vw; max-height: calc(92vh - 40px); object-fit: contain; background: #fff; border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,.5); }
+.lt-hinh-phong-o figcaption { color: #e8e8ee; font-size: 14px; text-align: center; max-width: 95vw; line-height: 1.4; }
+.lt-hinh-dong { position: absolute; top: 14px; right: 14px; width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgba(255,255,255,.16); color: #fff; cursor: pointer; }
+.lt-hinh-dong:hover { background: rgba(255,255,255,.3); }

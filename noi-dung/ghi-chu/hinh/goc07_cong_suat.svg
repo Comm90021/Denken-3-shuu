@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-17T19:04:28.121050</dc:date>
+    <dc:date>2026-12-17T23:39:29.460737</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -43,17 +43,17 @@ z
     <path d="M 42.041653 85.728099 
 C 46.189818 82.616975 49.557113 78.58224 51.876008 73.94445 
 C 54.194902 69.306661 55.402314 64.191983 55.402314 59.006777 
-" clip-path="url(#p8a1f46b763)" style="fill: none; stroke: #000000; stroke-linejoin: miter"/>
+" clip-path="url(#p997947c1b2)" style="fill: none; stroke: #000000; stroke-linejoin: miter"/>
    </g>
    <g id="line2d_1">
     <path d="M 22.000661 59.006777 
 L 102.164628 59.006777 
-" clip-path="url(#p8a1f46b763)" style="fill: none; stroke: #1f77b4; stroke-opacity: 0.35; stroke-width: 3"/>
+" clip-path="url(#p997947c1b2)" style="fill: none; stroke: #1f77b4; stroke-opacity: 0.35; stroke-width: 3"/>
    </g>
    <g id="line2d_2">
     <path d="M 102.164628 59.006777 
 L 102.164628 165.892066 
-" clip-path="url(#p8a1f46b763)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #2ca02c; stroke-width: 1.4"/>
+" clip-path="url(#p997947c1b2)" style="fill: none; stroke-dasharray: 5.18,2.24; stroke-dashoffset: 0; stroke: #2ca02c; stroke-width: 1.4"/>
    </g>
    <g id="patch_4">
     <path d="M 22.000661 59.006777 
@@ -1296,14 +1296,14 @@ z
     <path d="M 307.600831 164.818442 
 C 307.600831 161.640651 306.86086 158.506084 305.439709 155.663782 
 C 304.018558 152.821479 301.954887 150.348763 299.412655 148.442088 
-" clip-path="url(#p1b91c51a0b)" style="fill: none; stroke: #000000; stroke-linejoin: miter"/>
+" clip-path="url(#p721acd0421)" style="fill: none; stroke: #000000; stroke-linejoin: miter"/>
    </g>
    <g id="line2d_3">
     <path d="M 287.13039 164.818442 
 L 381.609351 164.818442 
 L 381.609351 38.846494 
 L 287.13039 164.818442 
-" clip-path="url(#p1b91c51a0b)" style="fill: none; stroke: #235c72; stroke-width: 1.6; stroke-linecap: square"/>
+" clip-path="url(#p721acd0421)" style="fill: none; stroke: #235c72; stroke-width: 1.6; stroke-linecap: square"/>
    </g>
    <g id="text_7">
     <!-- P = 600 W -->
@@ -1725,10 +1725,10 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="p8a1f46b763">
+  <clipPath id="p997947c1b2">
    <rect x="8.64" y="25.605124" width="220.450909" height="160.327934"/>
   </clipPath>
-  <clipPath id="p1b91c51a0b">
+  <clipPath id="p721acd0421">
    <rect x="239.890909" y="23.1" width="220.450909" height="165.338182"/>
   </clipPath>
  </defs>

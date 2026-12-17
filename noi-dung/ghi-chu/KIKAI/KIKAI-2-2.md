@@ -24,7 +24,7 @@ $$I_2 = \frac{E_2}{\sqrt{(r_2/s)^2 + x_2^2}}\qquad(2\text{・}7)$$
 $$R = r_2\,\frac{1-s}{s}\qquad(2\text{・}8)$$
    Điện trở $r_2$ là tổn hao đồng thật. Điện trở $R$ là tải tương đương: công suất tiêu thụ trên $R$ chính là công suất cơ (図2・9, [[sach:KIKAI_JP:80]]). Khi không tải, $s$ nhỏ và $R$ lớn. Khi đứng yên, $s = 1$ và $R = 0$, không có công suất cơ.
 
-   ![Mạch tương đương động cơ cảm ứng, tách $r_2'/s$](hinh/mach_kdb.svg)
+   ![Mạch tương đương động cơ cảm ứng, tách r₂′/s](hinh/mach_kdb.svg)
 
    Nhìn mạch: điện trở $r_2'/s$ gồm $r_2'$ (tổn hao) nối tiếp $r_2'(1-s)/s$ (công suất cơ).
 4. **Phân chia công suất.** Máy ba pha cân bằng, $I_2$ là dòng một pha. Gọi $P_2$ là toàn bộ công suất qua khe hở, đi vào rôto (二次入力). $P_{c2} = 3I_2^2r_2$ là tổn hao đồng rôto, $P_k = 3I_2^2R$ là công suất cơ điện từ. Từ (2・8):

@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 import { GhiLoi } from "../SoLoi";
-import { Eye, EyeOff, Languages, ListChecks, PenLine, Shuffle, Sparkles, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, Languages, Shapes, ListChecks, PenLine, Shuffle, Sparkles, CheckCircle2, XCircle, RefreshCw } from "lucide-react";
 import { t, t2 } from "../../lib/chu";
 import { chucMung } from "../../lib/vui-bus";
 import { chamDapAn, dinhDang, taoBai } from "../../lib/phieu";
 import type { Dang } from "../../lib/phieu";
 import { hatGiongMoi } from "../../lib/phieu/khung";
 import type { Store } from "../../state/useStore";
-import { ghiKieu, type KieuTraLoi } from "./chung";
+import { docXemHinh, ghiKieu, ghiXemHinh, type KieuTraLoi } from "./chung";
+import HinhBai from "./HinhBai";
 import LoiGiaiBuoc, { cacGoiY } from "./LoiGiaiBuoc";
 import TraLoi, { type BaiNop } from "./TraLoi";
 
@@ -37,6 +38,10 @@ export default function TheBai({
   const [hienVi, setHienVi] = useState(false);
   const [hienGiai, setHienGiai] = useState(false);
   const [troGiup, setTroGiup] = useState<{id:string; seed:number; so:number} | null>(null);
+
+  const [xemHinh, setXemHinh] = useState<boolean>(docXemHinh);
+  const maBaiGiang = dang.id.split(".")[0] ?? "";
+  const coHinh = maBaiGiang.startsWith("GOC-") || maBaiGiang.startsWith("KIKAI-");
 
   const bai = useMemo(() => {
     try {
@@ -104,6 +109,12 @@ export default function TheBai({
         <Languages size={14} /> {hienVi ? t("Ẩn tiếng Việt") : t("Xem tiếng Việt")}
       </button>
       {hienVi && <div className="lt-de-vi">{bai.de.vi}</div>}
+      {coHinh && (
+        <button type="button" className={"btn xs ghost" + (xemHinh ? " on" : "")} aria-pressed={xemHinh} onClick={() => { const v = !xemHinh; setXemHinh(v); ghiXemHinh(v); }}>
+          <Shapes size={14} /> {xemHinh ? t("Ẩn mạch") : t("Xem mạch")}
+        </button>
+      )}
+      {coHinh && xemHinh && <HinhBai maBai={maBaiGiang} />}
       {kieu === "trac" && !bai.phuongAn && (
         <div className="lt-ghi-chu">{t("Dạng này chưa có phương án, hãy tự nhập đáp án.")}</div>
       )}

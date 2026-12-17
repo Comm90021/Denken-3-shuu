@@ -12,6 +12,8 @@ muc: C
 
 Cơ điện tử (メカトロニクス) ghép cơ khí, điện tử và xử lý thông tin: cảm biến đổi đại lượng vật lý thành tín hiệu điện, máy tính xử lý, cơ cấu chấp hành (アクチュエータ) tạo chuyển động.
 
+![Sơ đồ cơ điện tử: cảm biến, bộ điều khiển, cơ cấu chấp hành, cơ cấu cơ khí](hinh/kikai114_co_dien_tu.svg)
+
 ## Tóm tắt để thi
 
 - **Cảm biến** (表11・13):

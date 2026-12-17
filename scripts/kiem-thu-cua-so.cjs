@@ -252,6 +252,19 @@ async function run(win) {
  await click(".bd-loc");
  await until('!!document.querySelector("button[aria-label*=K04]")');
  log("B2 OK",n);
+ // Luyện tính: nút "Xem mạch" lấy hình của bài giảng cùng mã (KIKAI-2-2) ngay trên thẻ bài, bấm hình để phóng to, Esc đóng.
+ await js('window.dispatchEvent(new CustomEvent("denken:di-toi",{detail:{tab:"luyenTinh",dang:"KIKAI-2-2.dong_cong_suat"}}))');
+ const nutMach='[...document.querySelectorAll("button")].find(b=>/Xem mạch|Ẩn mạch/.test(b.textContent))';
+ await until('!!'+nutMach);
+ if(await js(nutMach+'.getAttribute("aria-pressed")!=="true"')) await js(nutMach+'.click()');
+ await until('document.querySelectorAll(".lt-hinh-dai img").length>0',20000);
+ log("Xem mach OK",await js('document.querySelectorAll(".lt-hinh-dai img").length'));
+ await snap("xem-mach");
+ await js('document.querySelector(".lt-hinh-nut").click()');
+ await until('!!document.querySelector(".lt-hinh-phong img")');
+ await snap("xem-mach-phong-to");
+ await js('document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+ await until('!document.querySelector(".lt-hinh-phong")');
 }
 process.on("uncaughtException",err=>{log(err.stack);app.exit(1)});
 setTimeout(()=>{log("Timeout app");app.exit(2)},process.env.DENKEN_TEST_FULL ? 150000 : 90000).unref();

@@ -30,6 +30,11 @@ Pin biến năng lượng hóa học thành điện nhờ oxy hóa khử: cực 
 - **Pin nhiên liệu:** nhiên liệu qua 改質器 thành hydro; hydro + oxy → nước + điện, tỏa nhiệt (発熱).
   - Cực âm (燃料極): $\mathrm{H_2 \rightarrow 2H^+ + 2e^-}$ (nhả electron).
   - Cực dương (空気極): $\mathrm{2H^+ + 2e^- + \tfrac{1}{2}O_2 \rightarrow H_2O}$ (nhận electron).
+
+Hình dưới cho thấy đường đi của H₂, ion H⁺ và electron trong pin nhiên liệu.
+
+![Pin nhiên liệu: H₂ ở cực âm, O₂ ở cực dương, H⁺ qua chất điện ly, electron qua mạch ngoài](hinh/kikai102_pin_nhien_lieu.svg)
+
 - **Loại pin nhiên liệu:**
 
 | Loại | Chất điện ly | Nhiệt độ | Dùng ở đâu |

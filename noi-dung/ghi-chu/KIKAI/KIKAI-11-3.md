@@ -28,6 +28,11 @@ Lưu đồ (流れ図) vẽ thuật toán bằng ký hiệu chuẩn; chương tr
 - **Lệnh C** (表11・12): `for(i=0;i<=10;i++)` lặp từ 0 đến 10; `a++` tăng 1; `a==1` là so sánh.
 - **Đổi chỗ hai giá trị** (図11・45, 例題16): cần một biến tạm w. Thứ tự: w ← d(i); d(i) ← d(j); d(j) ← w.
 - **Tìm lớn nhất, nhỏ nhất, tổng** (例題15, 例題17): gán giá trị ban đầu (max = d(1), tổng = d(1)), vòng lặp từ 2 đến N, so sánh rồi cập nhật. Trung bình = tổng / số dữ liệu.
+
+Hình: các ký hiệu lưu đồ và một lưu đồ ví dụ có rẽ nhánh và vòng lặp.
+
+![Ký hiệu lưu đồ và lưu đồ tìm lớn nhất, nhỏ nhất, tổng](hinh/kikai113_luu_do.svg)
+
 - **Ví dụ 15 (例題15, đáp án 4):** (ア) d(1)→t; (イ) i chạy từ 2 đến 30; (ウ) so d(i) với s; (エ) nếu d(i) > s thì d(i)→s.
 - **Ví dụ 16 (例題16, đáp án 2):** sắp xếp giảm dần. (ア) d(i) < d(j); (イ) d(j)→d(i); (ウ) w→d(j), với w được lưu từ d(i) trước đó.
 - **Ví dụ 17 (例題17, đáp án 1):** tìm MAX và MIN, tính tổng. (ア) MAX<K; (イ) MAX=K; (ウ) MIN>K; (エ) MIN=K; (オ) KEI=KEI+K.

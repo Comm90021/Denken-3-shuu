@@ -52,6 +52,11 @@ Với dòng {{I1}} A, điện áp bình điện phân là {{V1:.1f}} V.
   - **Thẩm tách điện** (電気透析): dùng màng trao đổi ion; loại muối khỏi dung dịch ở khoang giữa, dùng để khử mặn nước biển và cô đặc muối (例題23 (イ)).
 - **Chống ăn mòn điện hóa** (電気防食, 例題25): chỗ ăn mòn tạo pin cục bộ, kim loại có xu hướng ion hóa lớn hơn sẽ tan ra. Biện pháp: **nguồn điện ngoài** (外部電源法), **anod hy sinh** (犠牲陽極法), **thoát dòng chọn lọc** (選択排流法) cho đường sắt điện một chiều. Với đường sắt, thoát dòng chọn lọc đưa dòng đã chảy vào vật được bảo vệ trở lại ray; nó không ngăn dòng chảy vào. Các biện pháp khác: tăng cách điện của ray, lắp dây dẫn phụ song song với ray, đổi cực định kỳ, rút ngắn đoạn cấp điện.
 
+Hình: (a) mạ điện, (b) và (c) hai cách bảo vệ catốt, chú ý chiều dòng điện và chiều electron.
+
+![Mạ điện Ni và bảo vệ catốt bằng nguồn điện ngoài hoặc anod hy sinh](hinh/kikai104_ma_bao_ve.svg)
+
+
 Sau khi đọc sách, tự làm 例題18–25 [[sach:KIKAI_JP:401]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

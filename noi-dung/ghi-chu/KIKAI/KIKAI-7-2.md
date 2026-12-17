@@ -34,6 +34,8 @@ Qm = P*60/1000       #= 61.69
 
 Điện trở là {{R:.1f}} Ω, công suất {{P:.0f}} W, mật độ công suất bề mặt {{Ps:.0f}} W/m², nhiệt sinh ra {{Qm:.1f}} kJ mỗi phút.
 
+![Công suất dây điện trở theo đường kính và chiều dài, điểm đánh dấu là ví dụ](hinh/kikai72_day_dien_tro.svg)
+
 Sau khi đọc sách, tự làm 例題5–9 [[sach:KIKAI_JP:281]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

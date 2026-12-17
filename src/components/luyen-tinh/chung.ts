@@ -62,3 +62,19 @@ export function giay(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+const KHOA_XEM_HINH = "denken.luyenTinh.xemHinh";
+export function docXemHinh(): boolean {
+  try {
+    return localStorage.getItem(KHOA_XEM_HINH) === "1";
+  } catch {
+    return false;
+  }
+}
+export function ghiXemHinh(b: boolean): void {
+  try {
+    localStorage.setItem(KHOA_XEM_HINH, b ? "1" : "0");
+  } catch {
+    /* không nhớ được cũng không sao */
+  }
+}

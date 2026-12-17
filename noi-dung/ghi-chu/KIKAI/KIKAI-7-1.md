@@ -35,6 +35,8 @@ Q = 3600*(I/1000)*2  #= 10800
 
 Dòng nhiệt qua vách là {{I:.0f}} W. Trong 2 giờ, nhiệt lượng qua vách là {{Q:.0f}} kJ.
 
+![Mạch nhiệt của vách lò đặt cạnh mạch điện tương ứng](hinh/kikai71_nhiet_mach.svg)
+
 Sau khi đọc sách, tự làm 例題1–4 [[sach:KIKAI_JP:279]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

@@ -23,6 +23,10 @@ Mỗi loại tải có một quan hệ mômen–tốc độ riêng. Nếu mômen
 | 低減トルク負荷 (mômen giảm) | $T \propto N^2$ | $P \propto N^3$ | Bơm nước, quạt gió |
 | 定動力負荷 (công suất không đổi) | $T \propto 1/N$ | $P$ không đổi | Máy cuộn, máy cán |
 
+Hình: đặc tính tải cắt đặc tính động cơ cho điểm làm việc, và công suất theo tốc độ.
+
+![Đặc tính các loại tải, điểm làm việc và công suất theo tốc độ](hinh/kikai85_tai.svg)
+
 - **Tải mômen không đổi** (表8・4): 巻上機・クレーン đổi chiều thường xuyên, dải tốc độ rộng; khi hạ tải (負性負荷) phải tránh để động cơ bị kéo tăng tốc. Thang máy: mômen khởi động lớn, dòng khởi động và quán tính nhỏ, ít dao động mômen (例題27). Thang cuốn: chạy đều, quán tính lớn, dùng động cơ cảm ứng vì động cơ đồng bộ không có mômen khởi động (例題28). Chống chạy ngược khi mất điện bằng bánh vít (ウォーム歯車) hoặc phanh cơ. 往復(動)圧縮機: mômen dao động, dùng 始動アンローダ để giảm mômen khởi động.
 - **Bơm và quạt** (低減トルク, 表8・5): lưu lượng gần tỉ lệ tốc độ. $GD^2$ lớn, khởi động lâu, rôto nóng bằng động năng lúc khởi động (例題24). Máy nén turbo có $GD^2$ tương đối lớn do tăng tốc qua hộp số.
 - **Điều tiết lưu lượng** (例題25): đặt damper để tăng trở kháng gió thì công suất giảm rất ít. Dùng biến tần giữ $V/f$ không đổi thì lưu lượng $\propto N$, công suất $\propto N^3$. Giảm lưu lượng còn 50 % thì công suất còn 12.5 %. Với damper, tốc độ giảm nhẹ vì trượt tăng (例題25).

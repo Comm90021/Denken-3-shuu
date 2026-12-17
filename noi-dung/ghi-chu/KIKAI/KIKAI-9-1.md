@@ -18,6 +18,8 @@ muc: C
   - Điều khiển phản hồi (フィードバック制御): vòng kín. Đo 制御量, so với 目標値, lấy hiệu (偏差) để sửa.
   - Điều khiển trình tự (シーケンス制御): vòng hở (開ループ). Làm theo thứ tự định trước, dùng khi ít nhiễu.
 - **Các khâu của hệ phản hồi (図9・1):** 設定部 (đặt 目標値), 検出部 (đo 制御量), 比較部 (trừ tín hiệu phản hồi khỏi 基準入力 ra 偏差), 調節部 (bộ điều khiển), 操作部 (ra 操作量), 制御対象.
+![Sơ đồ khối điều khiển phản hồi và điều khiển trình tự](hinh/kikai91_khoi.svg)
+
 - **Phân loại theo 目標値 (表9・1):**
   - 定値制御: 目標値 không đổi. Điều khiển quá trình (プロセス制御) thường là loại này.
   - 追値制御: 目標値 đổi theo thời gian: 追従制御 (đổi tùy ý, như サーボ機構), 比率制御, プログラム制御.

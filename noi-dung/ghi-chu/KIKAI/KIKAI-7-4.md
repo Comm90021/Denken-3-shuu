@@ -42,6 +42,8 @@ d2 = d1*sqrt(f1/f2)  #= 2.0
 
 Độ sâu thấm ở 9 kHz là {{d2:.1f}} mm.
 
+![Sơ đồ nguyên lý năm kiểu gia nhiệt điện và độ sâu thấm theo tần số](hinh/kikai74_cac_kieu_gia_nhiet.svg)
+
 Sau khi đọc sách, tự làm 例題18–24 [[sach:KIKAI_JP:291]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

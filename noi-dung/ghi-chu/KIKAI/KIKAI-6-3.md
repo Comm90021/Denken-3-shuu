@@ -27,6 +27,8 @@ muc: C
 - **Thủy ngân cao áp (例題8):** ống phát sáng chứa thủy ngân và thường có argon. Ống ngoài chứa nitơ không phải áp cao.
 - **Metal halide (例題9):** argon để mồi, thủy ngân để chỉnh điện áp và nhiệt độ, halogenua để tăng hiệu suất và hoàn màu. Ổn định mất vài phút.
 
+![So sánh khoảng hiệu suất phát quang lm/W của các nguồn sáng](hinh/kikai63_hieusuat.svg)
+
 Sau khi đọc sách, tự làm 例題8–10 [[sach:KIKAI_JP:254]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai
