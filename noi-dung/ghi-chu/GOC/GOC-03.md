@@ -36,6 +36,8 @@ $$\Phi = BS = \mu S\,\frac{NI}{l} = \frac{NI}{l/(\mu S)}$$
 | Điện trở $R = l/(\sigma S)$ | Từ trở $R_m = l/(\mu S)$ |
 | Độ dẫn điện σ | Độ từ thẩm μ |
 
+![Mạch từ có khe hở đặt cạnh mạch điện tương tự: sức từ động NI như nguồn, từ trở như điện trở, từ thông như dòng](hinh/goc03_mach_tu.svg)
+
 ## 3. Hình dung
 
 Lõi sắt giống một ống nước to; khe hở không khí giống một đoạn ống bị bóp nghẹt. Không khí dẫn từ kém sắt cả nghìn lần, nên 1 mm không khí có thể cản từ thông còn mạnh hơn nửa mét sắt.

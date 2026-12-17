@@ -47,6 +47,9 @@ export default function BaiGiangHost({ store }: { store: Store }) {
   const [tim, setTim] = useState("");
   const [loiSach, setLoiSach] = useState("");
   const [hienDs, setHienDs] = useState(false);
+  const [phong, setPhong] = useState<{ src: string; alt: string } | null>(null);
+  const phongRef = useRef(false);
+  phongRef.current = phong !== null;
   const noiDungRef = useRef<HTMLDivElement>(null);
   const idRef = useRef<string | null>(null);
   idRef.current = id;
@@ -82,6 +85,7 @@ export default function BaiGiangHost({ store }: { store: Store }) {
 
   const dong = useCallback(() => {
     setMo(false);
+    setPhong(null);
     setLichSu([]);
     setLoiSach("");
   }, []);
@@ -89,7 +93,15 @@ export default function BaiGiangHost({ store }: { store: Store }) {
   useEffect(() => {
     if (!mo) return;
     const fn = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dong();
+      if (e.key !== "Escape") return;
+      if (phongRef.current) {
+        // Lớp phóng to đang mở: Esc chỉ đóng lớp đó, không đóng bài giảng.
+        e.preventDefault();
+        e.stopPropagation();
+        setPhong(null);
+        return;
+      }
+      dong();
     };
     window.addEventListener("keydown", fn);
     return () => window.removeEventListener("keydown", fn);
@@ -107,6 +119,7 @@ export default function BaiGiangHost({ store }: { store: Store }) {
   useEffect(() => {
     noiDungRef.current?.scrollTo({ top: 0 });
     setLoiSach("");
+    setPhong(null);
   }, [id]);
 
   const chonBai = (ma: string) => {
@@ -136,7 +149,13 @@ export default function BaiGiangHost({ store }: { store: Store }) {
 
   // Bắt click trong HTML dựng sẵn: link bài khác và link trang sách.
   const khiBamNoiDung = (e: ReactMouseEvent<HTMLDivElement>) => {
-    const a = (e.target as HTMLElement).closest("a");
+    const tg = e.target as HTMLElement;
+    if (tg.tagName === "IMG") {
+      const im = tg as HTMLImageElement;
+      if (im.currentSrc || im.src) setPhong({ src: im.currentSrc || im.src, alt: im.alt || "" });
+      return;
+    }
+    const a = tg.closest("a");
     if (!a) return;
     e.preventDefault();
     const ghiChu = a.getAttribute("data-ghi-chu");
@@ -271,6 +290,32 @@ export default function BaiGiangHost({ store }: { store: Store }) {
           </div>
         </div>
       </aside>
+      {phong && (
+        <div
+          className="bgi-phong-nen"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("Phóng to hình")}
+          onMouseDown={(e) => {
+            e.stopPropagation();
+            if (e.target === e.currentTarget) setPhong(null);
+          }}
+        >
+          <button
+            type="button"
+            className="bgi-phong-dong"
+            onClick={() => setPhong(null)}
+            aria-label={t("Đóng")}
+            title="Esc"
+          >
+            <X size={20} aria-hidden="true" />
+          </button>
+          <figure className="bgi-phong-hinh" onClick={(e) => e.target === e.currentTarget && setPhong(null)}>
+            <img src={phong.src} alt={phong.alt} className="bgi-phong-anh" />
+            {phong.alt && <figcaption className="bgi-phong-chu">{phong.alt}</figcaption>}
+          </figure>
+        </div>
+      )}
     </div>
   );
 }

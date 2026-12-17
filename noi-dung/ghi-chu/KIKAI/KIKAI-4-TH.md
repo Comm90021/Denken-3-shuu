@@ -37,6 +37,10 @@ Bốn loại máy dùng chung hai định luật: từ thông biến thiên sinh
    - **Cảm ứng:** chạy ở s nhỏ nên tốc độ gần không đổi. Mômen cực đại (停動トルク) không phụ thuộc $r_2$; thêm điện trở rôto chỉ dời nó về phía s lớn ([[KIKAI-2-3]]).
    - **Đồng bộ:** quay đúng $N_s$, tải tăng thì δ tăng. Lúc đứng yên không có mômen trung bình nên không tự khởi động.
    - **Điểm làm việc ổn định:** tốc độ tụt một chút mà mômen động cơ lớn hơn mômen tải thì động cơ tăng tốc trở lại, vậy là ổn định. Với tải mômen không đổi, động cơ cảm ứng chỉ ổn định ở đoạn từ tốc độ có mômen cực đại đến $N_s$ (例題16 [[sach:KIKAI_JP:99]]).
+
+   Đặc tính mômen–tốc độ của bốn loại động cơ trên cùng một hình:
+
+   ![Đặc tính mômen–tốc độ của động cơ cảm ứng, một chiều song song, một chiều nối tiếp và đồng bộ](hinh/kikai4th_dactinh.svg)
 5. **Hạn chế dòng khởi động.** Dòng khởi động lớn vì lúc đứng yên chưa có sức phản điện động (máy một chiều), hoặc s = 1 nên $r_2/s$ nhỏ nhất (cảm ứng).
 
 | Máy | Cách hạn chế | Ghi nhớ |

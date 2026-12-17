@@ -14,6 +14,8 @@ Dây dẫn có dòng điện, đặt trong từ trường, sẽ bị đẩy vớ
 
 Đây là mặt kia của [[GOC-04]]: dây chuyển động trong từ trường thì sinh ra điện áp $e = Blv$. Hai định luật được nối với nhau bằng bảo toàn năng lượng: **độ lớn công suất điện từ $EI$ bằng $Fv$**.
 
+![Bàn tay trái: lực lên dây dẫn có dòng trong từ trường; khung dây chịu ngẫu lực tạo mô-men](hinh/goc05_fleming.svg)
+
 ## 2. Suy ra từ gốc
 
 1. **Lực lên dây:** $F = BIl$ khi B vuông góc với dây. Nếu lệch góc θ thì nhân thêm $\sin\theta$.

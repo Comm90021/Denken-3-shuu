@@ -12,6 +12,10 @@ muc: C
 
 Tời, cầu trục, thang máy và xe điện đều là bài toán lực nhân vận tốc, rồi chia hiệu suất: $P = Fv/\eta$. Chúng khác nhau ở chỗ lực $F$ đến từ đâu: trọng lượng tải, đối trọng, hay lực cản của đoàn tàu.
 
+Hình dưới so tời nâng thẳng (kéo hết trọng lượng tải) với thang máy có đối trọng (chỉ kéo phần chênh lệch).
+
+![Tời nâng và thang máy có đối trọng: lực và khối lượng thực M0](hinh/kikai83_toi.svg)
+
 ## Tóm tắt để thi
 
 - **Tời nâng** (巻上, 8・26): $M_1$ (t), $v_1$ (m/s): $P = 9.8\,M_1v_1/\eta_1$ kW. Vì $9.8\,M_1$ ra kN, nên tấn nhân m/s chia hiệu suất ra kW luôn.

@@ -56,6 +56,10 @@ P3 = V23**2/R3        #= 99.17
 Ptong = E*I           #= 454.5
 ```
 
+Hình dưới là mạch của đề, ghi sẵn chiều dòng, vòng KVL và nút KCL.
+
+![Mạch ví dụ: nguồn 100 V, R1 nối tiếp với R2 song song R3; chiều dòng, vòng KVL, nút A và B](hinh/goc02_mach_kirchhoff.svg)
+
 **Kiểm tra lại kết quả:**
 - Bảo toàn năng lượng: $P_1 + P_2 + P_3$ = {{P1+P2+P3:.1f}} W, đúng bằng công suất nguồn $EI$ = {{Ptong:.1f}} W ✓.
 - KCL: $I_2 + I_3$ = {{I2+I3:.3f}} A, đúng bằng $I$ ✓.

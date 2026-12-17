@@ -16,6 +16,9 @@ Mọi máy điện đều là một **bộ đổi năng lượng**:
 
 Ở phía cơ, công suất bằng **mô-men × tốc độ góc**: $P = T\omega$, với $\omega = 2\pi N/60$ (N tính bằng min⁻¹).
 
+![Mômen T = r·F_t của bánh quay và đường T theo N khi công suất không đổi](hinh/goc09_momen.svg)
+Hình: bên phải là đúng hai số của ví dụ 1 và bài tự kiểm 5.
+
 Chỉ cần hai ý này là đọc hiểu được toàn bộ phần 電動機応用: bơm, quạt, cần cẩu, tàu điện ([[sach:KIKAI_JP:310]]).
 
 ## 2. Suy ra từ gốc

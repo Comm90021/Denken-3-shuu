@@ -27,6 +27,14 @@ Dòng trong phần ứng tạo ra từ trường riêng, làm méo từ trườn
 
 Điện cảm của cuộn giống bánh đà, đổi chiều càng nhanh thì càng chống lại. Cực phụ là người đẩy thêm đúng lúc (図3・9 [[sach:KIKAI_JP:130]]).
 
+Hình dưới cho thấy từ thông bị méo và trục trung tính dời.
+
+![Phản ứng phần ứng máy một chiều: từ thông chính, sức từ động phần ứng vuông góc, phân bố B và trục trung tính bị dời](hinh/kikai32_phanung.svg)
+
+Còn đây là cực phụ, cuộn bù và dòng cuộn khi đổi chiều với số của Ví dụ 1.
+
+![Cực phụ, cuộn bù và dòng cuộn khi đổi chiều: lý tưởng và đổi chiều chậm](hinh/kikai32_cucphu.svg)
+
 ## 4. Ví dụ mẫu
 
 **Ví dụ 1 (điện áp phản kháng).** Cuộn phần ứng có điện cảm $L$ = 0.1 mH, dòng mỗi cuộn $I_c$ = 40 A, thời gian đổi chiều $T$ = 2 ms. Tính điện áp phản kháng trung bình. Nếu $T$ còn 1 ms thì sao?

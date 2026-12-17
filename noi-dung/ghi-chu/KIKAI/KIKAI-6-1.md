@@ -25,6 +25,9 @@ muc: C
 | Độ chói (輝度) | $L$, cd/m² | Cường độ sáng chia cho diện tích nhìn thấy | $L = I/S'$ (6・9) |
 | Độ trưng (光束発散度) | $M$, lm/m² | Quang thông phát ra trên một đơn vị diện tích bề mặt | $M = F/S$ (6・10) |
 
+Bốn đại lượng trên nhìn bằng hình như sau.
+![Góc khối và cường độ sáng, độ rọi, độ chói](hinh/kikai61_quang.svg)
+
 - **Bức xạ nhiệt (Stefan–Boltzmann):** $\Phi = \varepsilon\sigma S T^4$ (6・1). Công suất tỉ lệ với $T^4$. Nhiệt độ tăng 20 % thì công suất tăng $1.2^4 \approx 2.1$ lần (例題2).
 - **Ra (演色性):** Ra = 100 là ánh sáng chuẩn. Ra chỉ đo độ trung thực của màu.
 

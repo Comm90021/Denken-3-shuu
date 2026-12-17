@@ -20,6 +20,8 @@ muc: B
 4. **Đổi p.** Từ $N_s = 120f/p$, $N_s$ tỉ lệ nghịch với số cực. Đổi số cực thì tốc độ chỉ đổi theo bậc, vì p là số nguyên.
 5. **Đổi f bằng biến tần.** Biến tần ([[GOC-10]]) tạo tần số thay đổi liên tục, nên $N_s$ đổi liên tục. Dưới tần số cơ bản, giữ V/f gần hằng số theo bước 2. Trên tần số cơ bản, điện áp đã đạt giới hạn nên máy làm việc trong vùng yếu từ.
 
+![Họ đặc tính mômen–tốc độ khi đổi tần số (giữ V/f), đổi số cực và thêm điện trở rôto](hinh/kikai24_toc_do.svg)
+
 ## 3. Hình dung
 
 Đổi f giống đổi tốc độ bánh xe bằng bộ điều khiển; đổi p giống hộp số cứng có vài nấc; đổi s giống ly hợp trượt, phần trượt biến thành nhiệt.

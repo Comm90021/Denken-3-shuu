@@ -12,6 +12,10 @@ muc: C
 
 Linh kiện bán dẫn công suất là van đóng cắt dòng lớn. Phân biệt chúng bằng tín hiệu điều khiển (dòng hay áp) và khả năng **tự tắt** (自己消弧). Thyristor chỉ bật được bằng cổng. Transistor, GTO, MOSFET và IGBT tự tắt được.
 
+Ký hiệu các linh kiện (A: anode, K: cathode, G: cổng, D: drain, S: source, C: collector, E: emitter):
+
+![Ký hiệu diode, thyristor, GTO, MOSFET, IGBT](hinh/kikai51_ky_hieu.svg)
+
 ## Tóm tắt để thi
 
 - **Chọn theo dung lượng, tần số** (図5・8): GTO dung lượng lớn nhất; MOSFET trên 10 kHz nhưng dung lượng nhỏ; transistor và IGBT vài kHz, dưới vài trăm kV·A.
@@ -28,6 +32,10 @@ Linh kiện bán dẫn công suất là van đóng cắt dòng lớn. Phân bi�
 | Transistor lưỡng cực | Dòng gốc (ベース電流) | Có | Công tắc: vùng ngắt và vùng bão hòa |
 | MOSFET công suất | Điện áp cổng | Có | Nhanh nhất; có diode nội cho dòng ngược |
 | IGBT | Điện áp cổng | Có | Cổng MOS + transistor; không cho dòng ngược |
+
+Đặc tính V–I: thyristor chỉ chuyển sang dẫn khi có xung cổng (hoặc vượt breakover), MOSFET và IGBT điều khiển bằng áp cổng.
+
+![Đặc tính V–I của diode, thyristor, MOSFET, IGBT](hinh/kikai51_dac_tinh.svg)
 
 Sau khi đọc sách, tự làm 例題1 [[sach:KIKAI_JP:204]] mà không nhìn lời giải.
 

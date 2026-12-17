@@ -25,6 +25,8 @@ Mạch logic chỉ có hai trạng thái 1 và 0. Mỗi mạch tổ hợp đều
 | NOR | ngược OR: $\overline{A+B}$ | ra 1 khi cả hai vào bằng 0 |
 | EX-OR (排他的論理和) | Y = $A\overline{B}+\overline{A}B$; ra 1 khi hai vào khác nhau | ra 0 khi hai vào bằng nhau |
 
+![Sáu cổng logic AND, OR, NOT, NAND, NOR, EX-OR và bảng chân trị](hinh/kikai112_logic.svg)
+
 - **Từ bảng chân trị sang biểu thức** (主加法標準展開): lấy các dòng có ra = 1; mỗi dòng thành một tích (biến = 1 giữ nguyên, biến = 0 lấy bù); cộng các tích lại. Ví dụ EX-OR có hai dòng ra 1 nên là $A\overline{B}+\overline{A}B$.
 - **Luật Boole và De Morgan** (表11・4, 11・5): $A+\overline{A}=1$; $A\cdot\overline{A}=0$; $A+A\cdot B=A$; $A+\overline{A}B=A+B$; $\overline{A+B}=\overline{A}\cdot\overline{B}$; $\overline{A\cdot B}=\overline{A}+\overline{B}$. Đọc luật từ bảng chân trị 0/1 nếu nhớ không chắc.
 - **Rút gọn mạch** (例題3, 例題6): tiếp tục gộp $A+\overline{A}=1$ và luật hấp thụ.

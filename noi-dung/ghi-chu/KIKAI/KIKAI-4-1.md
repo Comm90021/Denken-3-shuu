@@ -42,6 +42,8 @@ Máy phát đồng bộ có rôto mang cuộn kích từ một chiều quay, cò
 
 Coi dòng tải như một nam châm thứ hai quay cùng rôto. Đặt ngược chiều nam châm chính thì chính yếu đi, cùng chiều thì mạnh lên, vuông góc thì chỉ làm đường sức bị lệch (図4・6, [[sach:KIKAI_JP:167]]).
 
+![Phản ứng phần ứng máy phát đồng bộ với tải R, L, C: từ hóa ngang, khử từ, tăng từ](hinh/kikai41_phanung.svg)
+
 ## 4. Ví dụ mẫu
 
 **Ví dụ 1 (tốc độ đồng bộ).** Máy thủy điện 16 cực, 50 Hz. Tua-bin 2 cực, 60 Hz.

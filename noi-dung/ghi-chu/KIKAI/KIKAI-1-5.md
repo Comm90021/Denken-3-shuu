@@ -12,6 +12,10 @@ muc: C
 
 Máy cắt (遮断器) là thiết bị cắt được dòng sự cố, nhờ dập hồ quang khi tiếp điểm mở. Dao cách ly (断路器) dùng để cô lập mạch sau khi máy cắt đã cắt dòng tải. Chống sét (避雷器) không cắt dòng mà giới hạn đỉnh điện áp xung xuống dưới mức cách điện của thiết bị.
 
+Sơ đồ một sợi và thứ tự thao tác:
+
+![Sơ đồ một sợi: dao cách ly, máy cắt, máy biến áp, chống sét và thứ tự đóng cắt](hinh/kikai15_don_soi.svg)
+
 ## Tóm tắt để thi
 
 - **Máy cắt** cắt dòng sự cố và dòng tải. Các loại theo môi chất dập hồ quang:

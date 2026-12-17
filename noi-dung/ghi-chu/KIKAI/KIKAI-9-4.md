@@ -12,6 +12,10 @@ muc: C
 
 Đáp ứng là quá trình từ trạng thái cũ sang trạng thái xác lập mới. Hệ phản hồi ổn định khi tín hiệu đi một vòng không bị khuếch đại lên lại, tức độ lợi vòng hở dưới 0 dB ở tần số có pha $-180^\circ$.
 
+Đáp ứng bậc thang: bậc 1 (đọc $K$ và $T$ từ đồ thị) và bậc 2 (ζ càng nhỏ càng vọt lố).
+
+![Đáp ứng bậc thang khâu bậc 1 và bậc 2](hinh/kikai94_bacthang.svg)
+
 ## Tóm tắt để thi
 
 - **Khâu $K/(1+sT)$ từ đáp ứng bậc thang (例題15):** $K$ là giá trị xác lập (定常値). $T$ là thời gian tiếp tuyến ban đầu cắt đường giá trị xác lập, đơn vị s. Với điện trở $R$ và tụ $C$: $T = RC$ (đáp án (1)).

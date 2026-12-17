@@ -12,6 +12,10 @@ muc: C
 
 Đáp ứng tần số của một khâu được vẽ bằng biểu đồ Bode (dB và pha theo $\log\omega$) hoặc quỹ đạo vectơ trên mặt phẳng phức.
 
+Bode của khâu $K/(1+j\omega T)$ với $K=10$, $T=0.2$ s (ví dụ 例題13): gãy tại $\omega=1/T=5$ rad/s.
+
+![Biểu đồ Bode khâu trễ bậc 1 K=10, T=0,2 s](hinh/kikai93_bode.svg)
+
 ## Tóm tắt để thi
 
 - **Độ lợi, pha:** $g = 20\log_{10}|G(j\omega)|$ [dB], $\theta = \arg G(j\omega)$, $\omega = 2\pi f$ [rad/s] (GOC-06).

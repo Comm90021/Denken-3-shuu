@@ -12,6 +12,10 @@ muc: C
 
 Bơm và quạt tốn công suất bằng lưu lượng nhân áp lực (cột áp hoặc áp suất), chia cho hiệu suất. Hệ số 9.8 là gia tốc trọng trường nhân khối lượng riêng nước (1000 kg/m³), đổi ra kW. Còn lại là đổi đơn vị và cộng các cột áp.
 
+Hình dưới cho thấy công suất đi qua từng tầng và mỗi tầng hao bao nhiêu.
+
+![Bơm nâng nước: cột áp H0, lưu lượng q và chuỗi công suất từ nước tới điện vào động cơ](hinh/kikai82_bom.svg)
+
 ## Tóm tắt để thi
 
 - **Bơm, công suất lý thuyết:** $q$ (m³/s), $H_0$ (m, cột áp toàn phần): $P_0 = 9.8\,qH_0$ kW (8・18).

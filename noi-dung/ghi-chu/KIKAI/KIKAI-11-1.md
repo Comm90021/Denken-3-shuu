@@ -32,6 +32,8 @@ muc: C
 
 - **Mạch tự giữ** (自己保持回路) (図11・3, [[sach:KIKAI_JP:408]]): nút BS1 mắc song song với tiếp điểm a của rơle R. Bấm BS1, R có điện và tự đóng tiếp điểm a; buông BS1, R vẫn có điện.
 - **Khóa liên động** (インタロック回路) (図11・4, [[sach:KIKAI_JP:409]]): tiếp điểm b của rơle B nối tiếp vào cuộn rơle A, và ngược lại. Khi B đang chạy thì A không chạy được.
+![Sơ đồ bậc thang mạch tự giữ, biểu đồ thời gian và mạch khóa liên động](hinh/kikai111_tugiu.svg)
+
 - **PLC** (Programmable Logic Controller): mạch rơle vẽ thành sơ đồ bậc thang (ladder), rồi đổi thành mã lệnh (ví dụ LD). Đổi trình tự chỉ cần đổi chương trình, không đổi dây.
 - **Điều khiển tự động** chia thành trình tự và phản hồi (フィードバック). Biểu đồ thời gian (タイムチャート): trục ngang là thời gian, trục dọc là trạng thái cuộn dây, tiếp điểm (例題1).
 

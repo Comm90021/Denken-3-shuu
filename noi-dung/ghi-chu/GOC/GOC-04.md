@@ -18,6 +18,8 @@ Dây dẫn chạy cắt qua từ trường cũng vậy: $e = Blv$.
 
 Hai công thức này là gốc của **máy phát, máy biến áp và động cơ**. Cả quyển 機械 đứng trên chúng.
 
+![Nam châm tiến lại gần cuộn dây: từ thông cảm ứng chống lại sự tăng (Lenz); đồ thị Φ và e hình sin](hinh/goc04_lenz.svg)
+
 ## 2. Suy ra từ gốc
 
 1. **Faraday:** chọn chiều dương quanh vòng theo quy tắc tay phải với pháp tuyến dương. Khi đó sức điện động trung bình là $e = -N\dfrac{\Delta\Phi}{\Delta t}$, và tức thời là $e = -N\dfrac{d\Phi}{dt}$. Dấu trừ là định luật Lenz: nếu mạch kín, dòng cảm ứng tạo từ trường chống lại biến thiên gây ra nó.
@@ -27,6 +29,10 @@ $$E = \frac{E_m}{\sqrt2} = \frac{2\pi}{\sqrt2}\,fN\Phi_m \approx 4.44\,fN\Phi_m$
 **Đây là công thức sức điện động của máy biến áp. Với máy phát đồng bộ, $E_{pha} = 4.44\,f k_w N_{pha}\Phi_m$, trong đó $N_{pha}$ là số vòng nối tiếp mỗi pha, $k_w$ là hệ số dây quấn và $\Phi_m$ là từ thông mỗi cực.**
 4. **Điện cảm:** gọi $\lambda = N\Phi$ là tổng từ thông móc vòng. Với cuộn tuyến tính, $\lambda = LI$. Khi đó sức điện động tự cảm là $e = -\dfrac{d\lambda}{dt} = -L\dfrac{di}{dt}$. Điện áp trên cuộn lý tưởng theo quy ước dòng đi vào cực dương là $u_L = +L\dfrac{di}{dt}$. Từ [[GOC-03]] có $\Phi = NI/R_m$, nên $L = N^2/R_m$.
 5. **Lật ngược công thức ở bước 3:** khi điện áp nguồn V cho trước thì $\Phi_m = \dfrac{V}{4.44\,fN}$. Nghĩa là **từ thông do điện áp và tần số quyết định, không do tải quyết định**. Với nguồn hình sin và sụt áp sơ cấp nhỏ, $E_1 \approx V_1$ nên $\Phi_m \approx V_1/(4.44 f N_1)$. Vì vậy tổn hao sắt của máy biến áp gần như không đổi khi thay tải.
+
+Tự cảm: dòng qua cuộn tăng thì xuất hiện điện áp $u_L = L\,di/dt$, dòng không đổi thì $u_L$ = 0.
+
+![Dòng i tăng tuyến tính rồi giữ nguyên và điện áp tự cảm u_L tương ứng](hinh/goc04_tucam.svg)
 
 ## 3. Hình dung
 

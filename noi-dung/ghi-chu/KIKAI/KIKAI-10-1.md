@@ -17,6 +17,8 @@ muc: C
 - **Chất điện ly** (電解質) tan trong nước và phân ly thành ion; **chất không điện ly** (非電解質) là đường, cồn, urê, benzen, thủy ngân; một số polyme cũng là chất điện ly (例題1). Dung dịch dẫn điện bằng ion: ion dương về cực âm (カソード), ion âm về cực dương (アノード). Độ dẫn tăng theo nồng độ và nhiệt độ; dòng và áp vẫn theo định luật Ohm (例題1).
 - **pH** = $-\log_{10}[\mathrm{H^+}]$. Nước trung tính pH = 7; pH nhỏ hơn 7 là axit. Đo bằng máy đo pH (例題2).
 - **Điện phân** (電気分解): cực âm nhận electron (khử), cực dương nhả electron (oxy hóa); chì clorua nóng chảy: chì ở cực âm, clo ở cực dương (như khi sạc ắc quy). **Dãy ion hóa** (イオン化傾向) cho biết kim loại nào nhả electron trước.
+![Bình điện phân CuSO4: ion, anốt, catốt, chiều dòng điện và electron](hinh/kikai101_dienphan.svg)
+
 - **Định luật Faraday** (式10・1): khối lượng kết tủa $w = \dfrac{1}{F}\cdot\dfrac{m}{n}\cdot It\cdot\eta$ [g], với $F = 96\,500$ C/mol (= 26.8 A·h/mol), $I$ [A], $t$ [s], $m$ nguyên tử lượng, $n$ hóa trị, $\eta$ hiệu suất dòng. $m/n$ là đương lượng hóa học: 96 500 C kết tủa đúng một đương lượng gam (例題3–6). 1 A·h = 3600 C (例題3).
 - **Hiệu suất** $\eta$ = thực tế / lý thuyết, vì có dòng rò và phản ứng phụ (例題4). Ví dụ: Cu²⁺, 4 A, 2 giờ, $\eta$ = 0.9 cho {{w:.2f}} g Cu.
 

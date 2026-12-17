@@ -17,6 +17,10 @@ Các ứng dụng đều dựa trên một ý: bật tắt linh kiện nhanh đ�
 - **Ký hiệu:** $d = T_{ON}/(T_{ON}+T_{OFF})$ là tỉ lệ thời gian dẫn (通流率). $E$ là điện áp nguồn một chiều (V).
 - **Chopper giảm áp** (降圧, xe điện một chiều, xe ắc quy): $V_d = dE$ (5・7). **Chopper tăng áp** (昇圧): $V_d = \dfrac{E}{1-d}$. Với $d = 0.7$, $E = 200$ V: 140 V và khoảng 667 V (例題16).
 - **Nguyên lý:** giảm áp: $Q$ bật thì cấp cho tải, tắt thì cuộn cảm $L$ giữ dòng qua diode hồi tiếp. Tăng áp: $Q$ bật thì $L$ tích năng lượng, tắt thì điện áp của $L$ cộng với $E$ đẩy vào tải; $L$ nằm phía nguồn của $Q$, diode $D$ nối tiếp về phía tải (例題17, hình ở [[sach:KIKAI_JP:228]]).
+
+Mạch và dạng sóng của hai chopper (điểm N là chỗ nối Q với diode D):
+
+![Mạch và dạng sóng chopper giảm áp và tăng áp](hinh/kikai53_chopper.svg)
 - **Điều khiển động cơ** (hình 5・30):
 
 | Đối tượng | Phương pháp | Điểm đề hay hỏi |
@@ -28,6 +32,10 @@ Các ứng dụng đều dựa trên một ý: bật tắt linh kiện nhanh đ�
 | Động cơ DC không chổi (ブラシレスDC) | Cảm biến vị trí rôto (Hall) đổi chiều dòng từng pha | Không chổi, không mòn, dùng cho động cơ nhỏ |
 
 - **PWM:** so sóng chuẩn (基準波) với sóng mang tam giác (搬送波): sóng chuẩn lớn hơn thì xuất xung. Chu kỳ cố định, độ rộng xung đổi để đổi điện áp trung bình và giảm sóng hài bậc thấp. Độ rộng xung giảm dần là đang giảm tốc động cơ một chiều (例題22).
+
+So sóng chuẩn với sóng mang tam giác để ra điện áp xung:
+
+![PWM so sánh sóng sin với sóng tam giác](hinh/kikai53_pwm.svg)
 - **Biến tần V/f (例題18):** biến tần chỉnh cho động cơ **60 Hz** (100 % áp ở 60 Hz) đem chạy một động cơ **50 Hz** ở 50 Hz. Giữ V/f nên áp chỉ còn 50/60, khoảng 83 % áp định mức của động cơ 50 Hz. Mômen tỉ lệ bình phương điện áp, nên mômen cực đại còn khoảng 69 %. Còn với chính động cơ của nó, giữ V/f thì mômen cực đại gần như không đổi ([[KIKAI-2-4]]).
 - **Năng lượng tái tạo (例題20, 21):** pin mặt trời dùng chopper tăng áp giữ điểm công suất cực đại (MPPT, đỉnh của đường P–V có trục đứng là 電力), rồi nghịch lưu PWM (逆変換装置) nối lưới qua cuộn kháng 連系リアクトル; dòng ra được điều khiển cùng pha (同相) với áp lưới (例題21). 単独運転 (vẫn cấp cho lưới khi lưới mất điện) phải phát hiện, qua pha điện áp và tần số, rồi cắt; 自立運転 chỉ cấp cho tải trong nhà; sụt áp tức thời (瞬時電圧低下) thì không được cắt (例題20). Bảng 5・2: mặt trời, pin nhiên liệu dùng DC-AC; gió, bánh đà dùng AC-AC (VVVF).
 - **UPS:** bình thường lưới qua chỉnh lưu nạp ắc quy và qua nghịch lưu ra tải; mất điện thì ắc quy qua nghịch lưu cấp điện.

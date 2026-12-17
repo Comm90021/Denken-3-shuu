@@ -30,6 +30,9 @@ Phần lớn câu hỏi kiểu "X tăng 2 lần thì Y thế nào?" giải đư�
   - Tỉ lệ nghịch: a = −1.
   - Tỉ lệ với bình phương: a = 2.
 
+![Bốn quan hệ tỉ lệ y ∝ x, x², 1/x, 1/x²: khi x tăng từ 1 lên 2 thì y đổi 2, 4, 1/2, 1/4 lần](hinh/goc01_ti_le.svg)
+Hình: cùng một phép "x gấp đôi", mỗi số mũ cho một hệ số khác nhau.
+
 > **Vì sao:** so đơn vị hai vế là cách bắt lỗi nhanh nhất. Ví dụ với $P = I^2R$: A²·Ω = A·(A·Ω) = A·V = W ✓.
 
 ## 3. Hình dung

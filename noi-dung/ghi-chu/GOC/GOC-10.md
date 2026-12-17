@@ -15,6 +15,8 @@ Linh kiện bán dẫn công suất là những **công tắc điện tử**:
 - **Thyristor** thông thường (SCR) giống diode có thêm "cò": khi phân cực thuận, xung cổng đủ lớn sẽ kích dẫn. SCR tắt khi dòng anôt xuống dưới dòng duy trì và có đủ thời gian phục hồi. **GTO** là loại thyristor có thể tắt bằng cổng.
 - **Transistor, MOSFET, IGBT** bật hoặc tắt được theo lệnh, tức là tự tắt được.
 
+![Ký hiệu và điều kiện dẫn/khóa của diode, thyristor, IGBT](hinh/goc10_ky_hieu.svg)
+
 Mọi mạch パワーエレクトロニクス (chỉnh lưu, nghịch lưu, chopper) chỉ là **bật–tắt đúng lúc** để cắt ghép dạng sóng. Sau chỉnh lưu, điện áp một chiều được tính theo **giá trị trung bình**. Với nghịch lưu AC, trung bình cả chu kỳ có thể bằng 0 mà vẫn cấp công suất. Khi đó phải xét trị hiệu dụng hoặc thành phần cơ bản.
 
 ## 2. Suy ra từ gốc
@@ -35,6 +37,9 @@ Hình dung một chiếc kéo cắt tờ giấy vẽ hình sin:
 - chopper cắt thành các xung vuông.
 
 Với chỉnh lưu, điện áp một chiều mà tải "cảm thấy" là giá trị trung bình của phần còn lại. Với tải điện trở, công suất nhiệt là $V_{hd}^2/R$. Với nghịch lưu AC, phải xét trị hiệu dụng.
+
+![Dạng sóng điện áp trên tải: cầu diode, cầu thyristor α = 60°, chopper d = 0.6](hinh/goc10_dang_song.svg)
+Hình: giá trị trung bình là đường đỏ (90.0 V, 67.5 V, 120 V).
 
 ## 4. Ví dụ mẫu
 

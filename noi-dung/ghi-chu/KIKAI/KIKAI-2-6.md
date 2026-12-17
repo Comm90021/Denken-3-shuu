@@ -23,6 +23,10 @@ muc: C
   - Có tải: 銅損 và 漂遊負荷損 (tổn hao phụ, chỉ có khi mang tải).
 - **Hiệu suất quy ước (規約効率):** với cả động cơ và máy phát, $\eta = P_{ra}/P_{vào}$. Theo tổn hao: động cơ $\eta = \dfrac{P_{vào} - P_{tổn\,hao}}{P_{vào}} \times 100\ \%$ (2・34); máy phát $\eta = \dfrac{P_{ra}}{P_{ra} + P_{tổn\,hao}} \times 100\ \%$ (2・33). Hai cách viết vì đại lượng dễ đo là đầu vào ở động cơ, đầu ra ở máy phát.
 
+Đường tăng nhiệt cho thấy vì sao định mức ngắn hạn cho phép tải nặng hơn định mức liên tục.
+
+![Đường tăng nhiệt từ trạng thái nguội: định mức liên tục và định mức ngắn hạn 30, 60, 90 phút](hinh/kikai26_nhiet.svg)
+
 Ví dụ: đầu vào 12 kW; tổn hao cố định 0.36 kW, tổn hao đồng 0.54 kW, tổn hao phụ 0.06 kW.
 
 ```calc

@@ -16,9 +16,15 @@ Ba pha có thể là ba máy một pha ghép lại, hoặc một máy ba pha chu
 
 1. **Điện áp pha và dây.** Với Y, điện áp pha bằng điện áp dây chia $\sqrt3$. Với Δ, điện áp pha bằng điện áp dây ([[GOC-08]]). Vì cuộn một pha có tỉ số vòng $a$, mọi bảng đấu dây đều là hệ quả của hai quy tắc này (表1・3).
 2. **Góc lệch pha.** Với thứ tự pha và cách nối đầu dây của 図1・19(a), phía Δ trễ $30°$ so với phía Y ([[GOC-08]]). Y-Y và Δ-Δ không lệch. Đó là lý do không ghép song song Y-Δ với Δ-Δ.
+
+![Đấu Y-Δ: điện áp dây phía Δ trễ 30° so với phía Y](hinh/kikai14_yd.svg)
+
 3. **Sóng hài bậc 3.** Dòng từ hóa có sóng hài bậc 3 cùng pha ở cả ba máy. Ba dòng cùng pha phải có đường về. Trong Δ, dòng này quay vòng bên trong, không ra ngoài. Trong Y-Y có trung tính cô lập và không có cuộn Δ, dòng này không có đường về, nên điện áp pha bị méo ([[sach:KIKAI_JP:57]]). Y-Y có trung tính nối về nguồn thì có đường cho dòng thứ tự không.
 4. **Đấu V-V.** Gọi $S_1 = VI$ là dung lượng định mức mỗi máy một pha. Tổ Δ-Δ ba máy có dung lượng $3S_1$. Khi bỏ một máy, tổ V-V còn $\sqrt3 S_1$. Vậy:
 $$\frac{\text{V-V}}{\text{Δ}} = \frac{\sqrt3}{3} = 0.577,\qquad \text{hệ số sử dụng} = \frac{\sqrt3S_1}{2S_1} = \frac{\sqrt3}{2} = 0.866\qquad(1\cdot22,\ 1\cdot23)$$
+
+![Δ-Δ bỏ một máy thành V-V: công suất còn √3·S₁ (ví dụ 50 kV·A)](hinh/kikai14_vv.svg)
+
    **Đấu Scott (スコット結線):** đổi ba pha thành hai pha để cấp cho tải một pha lớn như lò điện hay đường sắt. Nếu hai phía hai pha có tải cân bằng thì phía ba pha cũng gần cân bằng.
 5. **Tự ngẫu (単巻).** Cuộn chung chỉ mang hiệu hai dòng: $N_{bc}(I_l - I_h) = N_{ab}I_h$ (図1・22). Vì vậy công suất riêng (自己容量) là $(V_h - V_l)I_h$, còn công suất tải (線路容量) là $V_hI_h$ (1・24, 1・25). Tỉ lệ giữa hai số này là $(V_h-V_l)/V_h$.
 6. **Chạy song song.** Giả sử hai sức điện động thứ cấp không tải cùng độ lớn và cùng pha. Nếu hai tổng trở ngắn mạch có cùng góc (cùng tỉ số X/R), dòng hai máy cùng pha. Khi đó tổng kVA chia theo nghịch đảo độ lớn Z quy về cùng phía:

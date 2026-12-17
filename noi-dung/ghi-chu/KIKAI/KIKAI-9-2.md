@@ -12,6 +12,10 @@ muc: C
 
 Mỗi khâu của hệ điều khiển được mô tả bằng hàm truyền $G(s) = C(s)/R(s)$ (điều kiện đầu bằng 0). Sơ đồ khối phức tạp được rút gọn bằng ba quy tắc: nối tiếp thì nhân, song song thì cộng, phản hồi âm thì chia cho $1+GH$. Thay $s = j\omega$ thì được hàm truyền tần số, dùng để tính số phức.
 
+Ba quy tắc rút gọn sơ đồ khối trong một hình.
+
+![Ba phép rút gọn sơ đồ khối: nối tiếp, song song, hồi tiếp âm](hinh/kikai92_khoi.svg)
+
 ## Tóm tắt để thi
 
 - **Hàm truyền (伝達関数):** $G(s) = C(s)/R(s)$ (式 9・2). Hàm truyền tần số (周波数伝達関数) là $G(j\omega)$, thay $s$ bằng $j\omega$, với $\omega$ là 角周波数 [rad/s] (式 9・4).

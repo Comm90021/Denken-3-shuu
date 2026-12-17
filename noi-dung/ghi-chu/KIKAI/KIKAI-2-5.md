@@ -24,6 +24,9 @@ $$T_{ws} = \frac{P_2}{\omega_s} = \frac{3V_{pha}^2\,r_2'}{\omega_s Z_s^2} \qquad
    - **Điện kháng nối tiếp** (リアクトル): tạo sụt áp, nên động cơ nhận $kV_1$. Dòng còn k, mômen còn $k^2$.
    - **Biến áp tự ngẫu** (始動補償器) tỉ số k: động cơ nhận $kV_1$ như trên. Công suất phía lưới bằng công suất phía động cơ, nên dòng phía lưới là $k \times$ (dòng động cơ) = $k^2 I_s$, với $I_s$ là dòng khởi động trực tiếp như ở bước 1. Mômen vẫn là $k^2$.
 4. **Y-Δ.** Khi đấu Y, điện áp pha là $V/\sqrt3$ (theo [[GOC-08]]). Dòng dây lúc Y bằng dòng pha $(V/\sqrt3)/Z$. Lúc Δ, dòng dây là $\sqrt3\,V/Z$. Tỉ số $= (1/\sqrt3)/\sqrt3 = 1/3$. Mômen tỉ lệ bình phương điện áp pha nên cũng là $1/3$.
+
+![Ba cuộn stato đấu Y lúc khởi động và đấu Δ lúc chạy](hinh/kikai25_so_do.svg)
+
 5. **Rôto dây quấn.** Thêm điện trở R vào rôto, lúc khởi động điện trở rôto thành $r_2+R$. Theo 比例推移 ([[KIKAI-2-3]]), và bỏ qua trở kháng stato như sách, mômen khởi động lớn nhất khi $r_2 + R = x_2$. Dòng khởi động giảm khi R tăng. Sách ghi tăng R làm tăng mômen khởi động chỉ khi $r_2+R < x_2$.
 6. **Lồng sóc đặc biệt.** Lúc khởi động $f_2 = f$ lớn, dòng dồn ra mặt ngoài thanh dẫn (hiệu ứng mặt ngoài) nên điện trở hiệu dụng lớn, giống như có R thêm vào. Lúc chạy $f_2 = sf$ nhỏ, dòng phân bố đều hơn trên tiết diện thanh và điện trở hiệu dụng nhỏ. Lồng sóc kép: lồng ngoài có điện trở lớn và điện kháng nhỏ, lồng trong có điện trở nhỏ và điện kháng lớn. Khởi động: dòng ở lồng ngoài; chạy gần đồng bộ: dòng ở lồng trong.
 
@@ -52,6 +55,8 @@ TL = 20
 - Dòng khởi động: {{Id:.0f}} A khi đấu Δ, {{Iy:.0f}} A khi đấu Y.
 - Mômen khởi động: {{Td:.0f}} N·m khi đấu Δ, {{Ty:.0f}} N·m khi đấu Y.
 - Tải {{TL:.0f}} N·m lớn hơn mômen khi đấu Y {{Ty:.0f}} N·m, nên đấu Y không bắt đầu quay được. Đấu Δ, mômen {{Td:.0f}} N·m đủ để bắt đầu tăng tốc. Muốn biết có lên được tốc độ làm việc, phải so hai đặc tính mômen theo tốc độ.
+
+![So dòng và mômen khởi động: đóng thẳng, Y-Δ, tự ngẫu k = 0.6 (số của ví dụ 1–2)](hinh/kikai25_so_sanh.svg)
 
 **Ví dụ 2 (biến áp tự ngẫu, k = 0.6).** Dùng lại động cơ trên, khởi động bằng biến áp tự ngẫu tỉ số k = 0.6, so với khởi động trực tiếp.
 

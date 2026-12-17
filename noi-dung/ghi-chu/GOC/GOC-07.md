@@ -17,6 +17,9 @@ Bài này xét mạch một pha có điện áp và dòng điện hình sin, V v
 
 Ba đại lượng tạo thành một tam giác vuông: $S^2 = P^2 + Q^2$. Hệ số công suất $P/S$ bằng $\cos\theta$, với $\theta$ = pha điện áp − pha dòng điện. Nó cho biết bao nhiêu phần dòng điện thực sự làm việc. Với dạng sóng méo, hệ số công suất vẫn là $P/S$.
 
+![Phasor dòng trễ pha θ so với áp và tam giác công suất P, Q, S (V = 100 V, I = 10 A, cosθ = 0.6)](hinh/goc07_cong_suat.svg)
+Hình: lấy đúng số của ví dụ 1 (P = 600 W, Q = 800 var, S = 1000 V·A).
+
 ## 2. Suy ra từ gốc
 
 1. **Công suất tức thời:** $p = vi$. Với $v = \sqrt2V\sin\omega t$ và $i = \sqrt2I\sin(\omega t - \theta)$:

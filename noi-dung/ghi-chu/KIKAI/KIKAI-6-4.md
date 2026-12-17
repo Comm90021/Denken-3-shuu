@@ -39,6 +39,9 @@ E4 = I5*c5/l5**2    #= 4.584
 
 Ngay dưới đèn độ rọi là {{E0:.2f}} lx. Tại điểm cách 4 m theo phương ngang, độ rọi là {{E4:.2f}} lx.
 
+Hình dưới vẽ hình học của ví dụ và độ rọi theo khoảng cách ngang.
+![Độ rọi pháp tuyến và độ rọi nằm ngang của nguồn điểm](hinh/kikai64_doroi.svg)
+
 Các ý còn lại theo 例題11–20:
 - **Natri cao áp (例題11):** đáp án là (5), vì khởi động cần vài phút, không phải vài chục giây. Các ý khác đúng: tuổi thọ dài, 100–150 lm/W, loại thường hoàn màu kém nhưng vẫn phân biệt được màu, công suất đổi mạnh theo điện áp nguồn.
 - **Đèn ống thẳng khuếch tán (例題14):** diện tích nhìn thấy là $S' = d\cdot l$ (đường kính nhân chiều dài). Độ chói $L = I/S'$.
