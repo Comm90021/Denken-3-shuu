@@ -18,6 +18,10 @@ Hai đường thí nghiệm, không tải và ngắn mạch, cho biết gần nh
 2. **Đường ngắn mạch.** Nối tắt đầu ra, chạy ở tốc độ định mức, đo dòng ngắn mạch $I_s$ theo $I_f$. Mạch chỉ còn $X_s$ ($r_a$ rất nhỏ) nên dòng ngắn mạch trễ E gần 90°: phản ứng phần ứng khử từ, mạch từ không bão hòa, $I_s$ tỉ lệ với $I_f$. Đường ngắn mạch là đường thẳng qua gốc ([[sach:KIKAI_JP:177]]).
 3. **Tỉ số ngắn mạch.** Gọi $I'_f$ là kích từ để đường không tải cho $V_n$, và $I''_f$ là kích từ để đường ngắn mạch cho $I_n$. Vì đường ngắn mạch là đường thẳng qua gốc, cùng kích từ $I'_f$ cho dòng ngắn mạch $I_s$. Hai tam giác đồng dạng cho
 $$K_s = \frac{I'_f}{I''_f} = \frac{I_s}{I_n}\qquad(4\text{・}7)$$
+
+Hình dưới vẽ hai đường thí nghiệm cho máy B ở ví dụ 2.
+
+![Đường không tải bão hòa và đường ngắn mạch thẳng, đánh dấu I'f, I''f và Ks](hinh/db_bao_hoa.svg)
 4. **Liên hệ với trở kháng.** Tại $I'_f$, sức điện động pha là $E = V_n/\sqrt3$. Ngắn mạch thì $I_s = E/Z_s$, nên
 $$Z_s = \frac{V_n/\sqrt3}{I_s}\qquad(4\text{・}8)$$
    Đổi sang phần trăm theo định nghĩa (4・9): $\%Z_s = \dfrac{Z_sI_n}{V_n/\sqrt3}\times100 = \dfrac{I_n}{I_s}\times100$, nên

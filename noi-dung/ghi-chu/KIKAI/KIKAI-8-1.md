@@ -22,6 +22,8 @@ muc: C
 - **Năng lượng bánh đà:** $E = GD^2N^2/730$ (J, $N$ min⁻¹). Khi tốc độ giảm từ $N_1$ xuống $N_2$: $E_1 - E_2 = GD^2(N_1^2 - N_2^2)/730$ (J). Công suất trung bình $= \Delta E/t$ (例題5).
 - **Điều kiện chạy:** lúc khởi động cần $T_m > T_l$. Tốc độ cân bằng $N_0$ là giao điểm $T_m = T_l$. Trên $N_0$ thì $T_m < T_l$ (giảm tốc). Dưới $N_0$ thì $T_m > T_l$ (tăng tốc) (8・16, 8・17).
 
+  ![Mômen động cơ cảm ứng và ba loại mômen tải, giao điểm là tốc độ cân bằng](hinh/tai_va_dong_co.svg)
+
 Ví dụ: bánh đà $GD^2 = 40$ kg·m², giảm từ 1500 xuống 1200 min⁻¹ trong 5 s.
 
 ```calc

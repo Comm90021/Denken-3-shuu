@@ -17,6 +17,10 @@ muc: A
 1. **Sức phản điện động.** Theo [[KIKAI-3-1]], sức điện động của cuộn ứng là $E = K_v\Phi N$, với $K_v = \dfrac{pz}{60a}$ chỉ phụ thuộc cấu tạo máy. Đây là $e = Blv$ ([[GOC-04]]) cộng trên mọi thanh dẫn. Theo định luật Lenz ([[GOC-04]]), điện áp này chống lại nguyên nhân sinh ra nó, tức chống lại dòng cấp vào.
 2. **Phương trình mạch.** Cuộn ứng gồm nguồn V, điện trở $R_a$ và sức phản điện động E mắc ngược chiều nguồn. Định luật Kirchhoff về điện áp ([[GOC-02]]) cho:
 $$V = E + I_aR_a$$
+
+   ![Mạch máy một chiều: động cơ và máy phát kích từ song song, động cơ nối tiếp](hinh/mach_dc.svg)
+
+   Nhìn mạch: vòng kín qua $R_a$ và E cho $V = E + R_aI_a$; nút tại nhánh kích từ cho $I = I_a + I_f$.
 3. **Suy ra N.** Thay $E = K_v\Phi N$ rồi giải theo N:
 $$N = \frac{V - I_aR_a}{K_v\Phi}\qquad(3\cdot8)$$
    - Tải tăng làm $I_a$ tăng, sụt áp $I_aR_a$ tăng, nên N giảm nhẹ.

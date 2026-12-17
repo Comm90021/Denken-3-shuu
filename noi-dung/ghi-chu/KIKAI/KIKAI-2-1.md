@@ -30,6 +30,10 @@ $$|E_{2s}| = |s|E_2,\qquad f_2 = |s|f_1\qquad(2\text{・}5)$$
    - **Rôto lồng sóc:** các thanh dẫn hai đầu nối tắt bằng vòng ngắn mạch (端絡環). Cấu tạo đơn giản, rẻ, bền, là loại thông dụng nhất. Số cực rôto tự thích ứng với stato. Không nối thêm điện trở vào rôto được, nên muốn giảm dòng khởi động phải giảm điện áp (Y-Δ, biến áp tự ngẫu: [[KIKAI-2-5]]) hoặc dùng biến tần.
    - **Rôto dây quấn:** ba pha đưa ra ngoài qua vành trượt (スリップリング) và chổi than, nối với điện trở bên ngoài. Khởi động và điều tốc dễ, dùng cho máy lớn như tời, cần cẩu, máy cán. Cấu tạo phức tạp và đắt hơn. Số cực phải bằng số cực của stato.
 
+Mặt cắt động cơ cảm ứng rôto lồng sóc, với từ trường quay ở stato kéo rôto theo.
+
+![Mặt cắt động cơ cảm ứng lồng sóc: stato, cuộn ba pha, khe hở, rôto và lồng sóc](hinh/cau_tao_kdb.svg)
+
 ## 3. Hình dung
 
 Hình dung một người đứng trên băng chuyền. Băng chuyền là từ trường quay, người là rôto. Nếu người đi đúng tốc độ băng thì đứng yên so với băng, không bị kéo. Muốn băng kéo được, người phải chậm hơn băng. Phần chậm hơn đó chính là độ trượt. Tải càng nặng thì người càng phải chậm hơn để băng còn đủ lực kéo.

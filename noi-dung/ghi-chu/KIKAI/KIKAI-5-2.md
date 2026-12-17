@@ -52,6 +52,10 @@ Id = Ed/R                                #= 11.52
 
 Điện áp trung bình là {{Ed:.1f}} V. Dòng trung bình là {{Id:.2f}} A.
 
+Dạng sóng điện áp ra của cầu một pha $E = 120$ V: (a) ví dụ trên, (b) và (c) tải cảm lớn với $E_d = 0.9E\cos\alpha$.
+
+![Dạng sóng điện áp ra chỉnh lưu cầu một pha: tải trở α = 45°, tải cảm α = 30° và α = 120° (nghịch lưu)](hinh/chinh_luu_alpha.svg)
+
 Sau khi đọc sách, tự làm 例題2–14 [[sach:KIKAI_JP:205]] mà không nhìn lời giải.
 
 ## 5. Chỗ hay sai

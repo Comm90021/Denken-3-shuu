@@ -27,6 +27,8 @@ Lúc khởi động s = 1, nên $X = r_2+R$. Đặt $r_2+R = x_2$ thì khởi đ
 
 Thêm điện trở rôto giống kéo dãn đường cong mômen–tốc độ theo độ trượt: hình dáng giữ nguyên, đỉnh không cao hơn, chỉ đến ở tốc độ thấp hơn.
 
+![Đường đặc tính mômen–tốc độ khi thêm điện trở rôto: đỉnh giữ nguyên, s_m dịch tỉ lệ](hinh/dac_tinh_kdb.svg)
+
 ## 4. Ví dụ mẫu
 
 **Ví dụ 1 (khởi động bằng điện trở rôto).** Rôto dây quấn 6 cực, 50 Hz, $r_2$ = 0.02 Ω, độ trượt đầy tải 0.04. Muốn mômen khởi động bằng đầy tải, cần thêm bao nhiêu điện trở?

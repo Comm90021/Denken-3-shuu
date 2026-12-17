@@ -28,6 +28,14 @@ $$W_{75} = I^2R_t\frac{234.5+75}{234.5+t} + (W_t - I^2R_t)\frac{234.5+t}{234.5+7
 
    Chia cho $V_{2n}$:
 $$\varepsilon \approx p\cos\theta + q\sin\theta\qquad(1\cdot9)$$
+
+
+Hình dưới là giản đồ vectơ của ví dụ 1 (sụt áp phóng đại để dễ thấy).
+
+
+
+![Giản đồ vectơ máy biến áp: V1 = V2 + (r + jx)I và hình chiếu của sụt áp lên phương V2](hinh/mba_vecto.svg)
+
 8. **Theo góc trở kháng.** Đặt $\tan\alpha = p/q$, tức $p = \%Z\sin\alpha$, $q = \%Z\cos\alpha$ (図1・11). Với θ có dấu (θ > 0 khi tải trễ, θ < 0 khi tải sớm) thì $\varepsilon = \%Z\sin(\alpha+\theta)$ (1・11). ε lớn nhất khi $\alpha+\theta = 90°$.
 
 ## 3. Hình dung

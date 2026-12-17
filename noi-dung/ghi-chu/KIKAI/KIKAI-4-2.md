@@ -17,6 +17,10 @@ Mỗi pha của máy phát đồng bộ giống một nguồn sức điện đ�
 1. **Điện kháng đồng bộ.** Dòng phần ứng sinh ra hai loại từ thông: một phần tản, chỉ móc qua chính cuộn dây phần ứng, và phần phản ứng phần ứng ([[KIKAI-4-1]]). Cả hai đều được mạch điện coi là điện kháng, gọi chung là điện kháng đồng bộ $X_s$ (同期リアクタンス). Điện trở cuộn phần ứng $r_a$ nhỏ hơn $X_s$ nhiều lần, nên bài này bỏ qua $r_a$ ([[sach:KIKAI_JP:169]]).
 2. **Phương trình điện áp.** Sức điện động E do từ trường rôto sinh ra ([[KIKAI-4-1]]). Sụt áp $jX_s\dot I$ vuông pha với dòng I. Vì vậy, với máy phát:
 $$\dot E = \dot V + jX_s\dot I \qquad\text{(mạch tương đương và đồ thị vectơ, 図4・10)}$$
+
+   ![Máy đồng bộ một pha: mạch và giản đồ vectơ](hinh/mach_db.svg)
+
+   Nhìn mạch: E nối tiếp $jX_s$ rồi tới đầu cực V.
 3. **Tách thành phần.** Chọn V làm gốc. Gọi θ là góc dòng chậm pha so với V. Khi đó $jX_s\dot I$ có hai thành phần:
    - cùng phương V: $X_sI\sin\theta$;
    - vuông góc với V: $X_sI\cos\theta$.

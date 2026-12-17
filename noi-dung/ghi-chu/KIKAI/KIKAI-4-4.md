@@ -33,6 +33,9 @@ $$T = \frac{P_3}{\omega_s} = \frac{3VE}{\omega_sX_s}\sin\delta\qquad(4\text{・}
    - quá kích từ, $E\cos\delta > V$, nên $I_r < 0$: dòng **sớm** pha, giống tụ điện.
 
    Dòng $I = \sqrt{I_p^2 + I_r^2}$ nhỏ nhất khi $I_r = 0$, tức $\cos\varphi = 1$, nên đường dòng theo kích từ có dạng chữ V. Tải càng lớn thì chữ V càng dịch lên trên và hơi sang phải ([[sach:KIKAI_JP:188]]). Động cơ đồng bộ chạy không tải chỉ để chỉnh kích từ, phát hay hút công suất phản kháng cho lưới, gọi là máy bù đồng bộ (同期調相機).
+
+   ![Đường cong V: dòng phần ứng theo dòng kích từ ở ba mức tải](hinh/duong_cong_v.svg)
+
 6. **Khởi động** (図4・33, 図4・34). Lúc đứng yên không có mômen đồng bộ, nên phải kéo rôto lên gần tốc độ đồng bộ rồi mới cấp kích từ một chiều.
    - **Tự khởi động (自己始動法):** thanh đồng hoặc đồng thau đặt trong rãnh mặt cực, hai đầu nối tắt, tức cuộn cản (制動巻線), làm việc như lồng sóc của [[KIKAI-2-5]]. Lúc này cuộn kích từ phải được nối tắt qua điện trở: để hở thì từ trường quay cảm ứng điện áp rất cao trên nó. Có thể giảm áp khi khởi động (cuộn kháng, biến áp tự ngẫu) như động cơ cảm ứng.
    - **Máy lớn:** dùng động cơ khởi động riêng (始動電動機法), hoặc khởi động đồng bộ, khởi động tần số thấp (低周波始動法).

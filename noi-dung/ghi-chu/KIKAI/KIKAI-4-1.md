@@ -36,6 +36,8 @@ Máy phát đồng bộ có rôto mang cuộn kích từ một chiều quay, cò
 | Hình dáng | đường kính lớn, ngắn: đủ chỗ cho nhiều cực | đường kính nhỏ, dài: giảm lực ly tâm |
 | Trục, làm mát | thường trục đứng (立軸形), làm mát bằng không khí | trục ngang (横軸形), làm mát bằng khí hydro: giảm tổn hao gió, làm mát tốt hơn |
 
+![Rôto cực lồi (thủy điện) và rôto cực ẩn (tua-bin) trong stato ba pha, kích từ qua vành trượt](hinh/cau_tao_db.svg)
+
 ## 3. Hình dung
 
 Coi dòng tải như một nam châm thứ hai quay cùng rôto. Đặt ngược chiều nam châm chính thì chính yếu đi, cùng chiều thì mạnh lên, vuông góc thì chỉ làm đường sức bị lệch (図4・6, [[sach:KIKAI_JP:167]]).

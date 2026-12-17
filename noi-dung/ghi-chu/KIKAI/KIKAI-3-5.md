@@ -20,6 +20,9 @@ Lúc mới đóng điện, động cơ chưa quay nên dòng rất lớn, phải
    - **Đổi Φ** (điều khiển từ trường, 界磁制御法): Φ giảm thì N tăng. Dòng kích từ nhỏ nên tổn hao ít, chỉnh được rộng; dùng cho tải công suất không đổi (定出力).
    - **Đổi V** (điều khiển điện áp, 電圧制御法): Φ giữ nguyên nên N tỉ lệ với V. Kích từ độc lập dùng ワードレオナード (thay máy phát bằng thyristor thì gọi là 静止レオナード), động cơ nối tiếp dùng 直並列制御法.
    - **Thêm điện trở vào mạch cuộn ứng** (抵抗制御法): sụt áp $I_aR$ tăng nên N giảm. Tổn hao lớn, chỉ dùng cho xe điện.
+
+   ![Đặc tính tốc độ–mômen động cơ một chiều và ba cách điều tốc](hinh/dac_tinh_dc.svg)
+
 4. **Hãm.** Mômen $T = K_t\Phi I_a$ ([[KIKAI-3-4]]) đổi dấu khi $I_a$ hoặc Φ đổi dấu.
    - **Hãm phát điện (発電制動):** cắt khỏi nguồn, nối điện trở ngoài. Máy thành máy phát, dòng bị đốt thành nhiệt và tạo mômen cản.
    - **Hãm tái sinh (電力回生制動):** trả điện về nguồn, cần sức điện động lớn hơn điện áp nguồn.

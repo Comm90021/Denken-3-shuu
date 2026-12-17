@@ -24,6 +24,10 @@ $$V = E - I_aR_a\qquad(3\cdot3)$$
 6. **Tự kích (自己励磁) của máy kích từ song song.** Từ dư (残留磁気) sinh $E$ nhỏ, dòng kích từ tăng từ thông đến giao điểm với đường từ hóa. Cần $R_f$ nhỏ hơn 臨界抵抗 $R_c$, tức độ dốc đường từ hóa ở gốc (図3・19 [[sach:KIKAI_JP:138]]).
 7. **Chạy song song.** Máy cần điện áp bằng nhau và đặc tính ngoài dốc xuống (垂下特性) thì chia tải theo công suất (図3・20). Máy đặc tính tăng cần 均圧線 (図3・21).
 
+Hình dưới minh họa mục 3 và 6 (tham số minh họa): (a) tự kích từ, (b) đặc tính ngoài.
+
+![Máy phát một chiều: giao điểm tự kích, điện trở tới hạn và đặc tính ngoài kích từ độc lập, song song](hinh/dc_may_phat.svg)
+
 ## 3. Hình dung
 
 Dòng tải càng lớn thì sụt áp $I_aR_a$ càng nhiều. Kích từ song song làm sụt áp thêm nữa (図3・16 [[sach:KIKAI_JP:136]]).

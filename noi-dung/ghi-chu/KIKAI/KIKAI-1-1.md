@@ -17,6 +17,10 @@ Máy biến áp là hai cuộn dây quấn chung một lõi sắt, và **một t
 
 Mạch tương đương và công thức quy đổi sau này là hệ quả của ba điều trên.
 
+![Cấu tạo máy biến áp: kiểu lõi trụ (内鉄形) và kiểu bọc (外鉄形)](hinh/cau_tao_mba.svg)
+
+Cả hai kiểu lõi đều cho một từ thông chung Φ khép vòng trong lõi thép và móc qua cả hai cuộn.
+
 ## 2. Suy ra từ gốc
 
 1. **Điện áp.** Theo [[GOC-04]], mỗi cuộn sinh ra $E = 4.44\,fN\Phi_m$. Hai cuộn có cùng f và cùng Φm, nên
@@ -35,6 +39,10 @@ $$r = \frac{r_1}{a^2} + r_2,\qquad x = \frac{x_1}{a^2} + x_2$$
    Vẽ phasor ([[GOC-06]]), lấy V2 làm gốc, dòng chậm pha θ. Đây là công thức gần đúng: chỉ lấy phần chiếu lên V2, bỏ qua thành phần vuông góc nhỏ:
 $$V_1' \approx V_2 + I_2\,(r\cos\theta + x\sin\theta)\qquad(1\cdot6)$$
    Đây là gốc của độ biến thiên điện áp ở [[KIKAI-1-2]].
+
+   ![Mạch tương đương máy biến áp: mạch T và mạch L quy về sơ cấp](hinh/mach_mba.svg)
+
+   Nhìn mạch: nhánh từ hóa $g_0$, $b_0$ mắc song song; $r$, $x$ mắc nối tiếp với tải.
 
 > **Vì sao:** trị trung bình độ lớn của điện áp hình sin là $4fN\Phi_m$. Nhân với hệ số dạng sóng $\dfrac{\pi}{2\sqrt2} \approx 1.11$ thì ra $4.44\,fN\Phi_m$.
 

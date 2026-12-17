@@ -31,6 +31,8 @@ $$E = \frac{z}{a}\cdot\frac{p\Phi N}{60} = \frac{pz}{60a}\,\Phi N\qquad(3\cdot2)
 
 Cổ góp giống một công tắc xoay đảo đầu nối của mỗi thanh dẫn sau mỗi nửa vòng. Dòng trong thanh dẫn đổi chiều theo vị trí, nhưng chổi luôn tiếp xúc với phía có dòng cùng chiều, nên chổi lấy ra dòng một chiều. Xem cấu tạo ở 図3・1 [[sach:KIKAI_JP:122]] và nguyên lý ở 図3・3 [[sach:KIKAI_JP:124]].
 
+![Mặt cắt máy điện một chiều: gông từ, cực chính, cực phụ, phần ứng, cổ góp, chổi than](hinh/cau_tao_dc.svg)
+
 ## 4. Ví dụ mẫu
 
 **Ví dụ 1 (quấn xếp và quấn sóng).** Máy 6 cực, $z$ = 360 thanh dẫn, $\Phi$ = 0.02 Wb, $N$ = 1200 min⁻¹. Tính sức điện động với quấn xếp và với quấn sóng.
