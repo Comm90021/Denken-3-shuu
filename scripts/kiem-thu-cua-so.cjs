@@ -71,6 +71,11 @@ async function run(win) {
   log(file,p,"ms",...status);
   return status[1];
  };
+ // Đọc nhanh giờ chỉ mở từ 例題 / 練習問題, rồi gõ số trang.
+ const toiTrang=async p=>{
+  await until('!!document.querySelector(".dn-reader form input")');
+  await js('(()=>{const f=document.querySelector(".dn-reader form");f.querySelector("input").value="'+p+'";f.requestSubmit()})()');
+ };
  await until('!!document.querySelector(".vui-hoc-mo")',15000);
  log("profile",await js("typeof window.denken.docTrang"),target);
  const doc=()=>js("window.denken.load()");
@@ -117,7 +122,7 @@ async function run(win) {
  await click('.vui-hoc-mo');
  await until('document.querySelector(".hs-ct-ma")?.textContent==="K01"');
  assert(await js('document.querySelector(".hs-chang").textContent.includes("25")'));
- await click(".hs-khoi .btn-row button");
+ await click(".hs-trang button");await toiTrang(29);
  const a=await ready('KIKAI_JP',29);
  await snap("reader");
  await click(".dn-reader .sl-mo");
@@ -164,7 +169,8 @@ async function run(win) {
  await until('document.querySelector(".dn-zone img[data-ready]")?.naturalWidth===1800');
  await click('.dn-reader button[aria-label="Đóng sách"]');
  await until('!document.querySelector(".dn-reader")');
- await js('Array.from(document.querySelectorAll(".hs-ct button")).find(b=>b.textContent.includes("Đọc tiếp")).click()');
+ assert(!await js('[...document.querySelectorAll(".hs-ct button")].some(b=>/Mở sách|Đọc tiếp/.test(b.textContent))'));
+ await click('.hs-trang button:nth-of-type(2)');
  assert.equal(await ready("KIKAI_JP",36),c);
  await click('.dn-reader button[aria-label="Đóng sách"]');
  const cau=require(path.join(process.cwd(),"src/data/hoc/hoc.json")).buoi.find(b=>b.ma==="K01").deNghi[0];
@@ -193,13 +199,13 @@ async function run(win) {
  await click('.dn-reader button[aria-label="Đóng sách"]');
  await session('K25');
  await wait(200);
- await click('.hs-khoi .btn-row button');
+ await click('.hs-trang button');await toiTrang(250);
  await ready("KIKAI_JP",250);
  await click('.dn-lang');
  await ready("KIKAI_VI",247);
  for(const [ma,file,jp,vi] of [["D01","DENRYOKU",32,32],["R01","RIRON",25,25],["H43","HOUKI",483,490]]){
   await session(ma);await wait(120);
-  await click('.hs-khoi .btn-row button');await ready(file+"_JP",jp);
+  await click('.hs-trang button');await toiTrang(jp);await ready(file+"_JP",jp);
   await click('.dn-lang');await ready(file+"_VI",vi);
  }
  await session('K04');await wait(100);

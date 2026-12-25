@@ -392,8 +392,14 @@ export interface AnhTrang extends OpResult {
 export interface DenkenBridge {
   soTay?: {
     read(dir:string,file:string,start?:number,end?:number):Promise<{size:number;stamp:string;bytes?:Uint8Array}>;
+    /** Hình một trang (RGBA), vẽ ở tiến trình riêng. `ratio` là cao / rộng của trang. */
+    page(dir:string,file:string,page:number,width:number):Promise<{stamp:string;total:number;width:number;height:number;ratio:number;bytes:Uint8Array}>;
+    /** Chữ của một trang: năm số nguyên mỗi ký tự (mã, trái, trên, phải, dưới; phần triệu khổ trang). */
+    text(dir:string,file:string,page:number):Promise<{stamp:string;chars:Int32Array}>;
     chrome(dir:string,book:string,jp:number,vi:number):Promise<OpResult>;
     load():Promise<string>;
+    /** Lưu phần bản in của cửa sổ thành PDF; người học tự chọn chỗ lưu. */
+    pdf(name:string):Promise<OpResult>;
     save(text:string,exportCopy?:boolean):Promise<OpResult>;
   };
   load(): Promise<AppData>;

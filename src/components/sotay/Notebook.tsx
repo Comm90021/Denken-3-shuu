@@ -1,11 +1,13 @@
 import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ClipboardEvent, RefObject } from "react";
-import { ArrowLeft, BookOpen, Eye, EyeOff, GraduationCap, History, Link2, Pencil, Search, Star, Trash2, X } from "lucide-react";
+import { ArrowLeft, BookOpen, Eye, EyeOff, ClipboardPaste, GraduationCap, History, Layers, Link2, Pencil, Plus, Printer, Search, Sigma, Sparkles, Star, Trash2, X } from "lucide-react";
 import MarkdownIt from "markdown-it";
 import katex from "katex";
 import "katex/dist/katex.min.css";
 import "./notebook.css";
 import type { Note } from "./model";
+import Formula from "./Formula";
+import InGhiChu from "./InGhiChu";
 
 type ErrorKind = "khai-niem" | "cong-thuc" | "don-vi" | "tinh-toan" | "doc-de" | "quen" | "khac";
 
@@ -13,6 +15,12 @@ type Props = {
   notes: Note[];
   selected?: Note;
   open: (n: Note) => void;
+  create: () => void;
+  /** Mở lượt ôn thẻ; `due` là số thẻ đến hạn. */
+  review: () => void;
+  due: number;
+  /** Chép câu hỏi của ghi chú rồi mở Gemini. */
+  ask: (n: Note) => void;
   back: () => void;
   patch: (delta: Partial<Note>) => void;
   remove: () => void;
@@ -90,6 +98,40 @@ md.core.ruler.after("normalize", "nb_table_pipes", (state) => {
     })
     .join("\n");
 });
+
+// Dán cả dòng LaTeX mà quên dấu $: nếu cả dòng đọc được như công thức thì hiện thành công thức.
+md.core.ruler.after("nb_table_pipes", "nb_bare_math", (state) => {
+  let fence = false;
+  let block = false;
+  state.src = state.src
+    .split("\n")
+    .map((line) => {
+      if (/^\s*(`{3,}|~{3,})/.test(line)) fence = !fence;
+      const inside = block;
+      if ((line.match(/\$\$/g)?.length ?? 0) % 2) block = !block;
+      if (/\\\[/.test(line)) block = true;
+      if (/\\\]/.test(line)) block = false;
+      if (fence || inside || block || !looksLikeMath(line)) return line;
+      return `$$${line.trim()}$$`;
+    })
+    .join("\n");
+});
+
+function looksLikeMath(line: string): boolean {
+  const text = line.trim();
+  if (!/\\[a-zA-Z]{2,}/.test(text) || /[$`|]|\\[()[\]]|^\s*(#|>|[-*+]\s|\d+\.\s)/.test(text)) return false;
+  // Còn từ ngữ thường (có dấu, chữ Nhật, hoặc hai từ liền nhau) thì đó là câu văn.
+  const rest = text.replace(/\\(text|mathrm|textrm|operatorname)\s*\{[^}]*\}/g, " ").replace(/\\[a-zA-Z]+/g, " ");
+  if (/[À-ỹ\u3040-\u30ff\u4e00-\u9fff]/.test(rest) || /[a-zA-Z]{2,}\s+[a-zA-Z]{2,}/.test(rest)) return false;
+  try {
+    katex.renderToString(text, { displayMode: true, throwOnError: true, strict: "ignore" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const hasMath = (text: string) => /\$[^$]+\$|\\\(|\\\[/.test(text) || text.split("\n").some(looksLikeMath);
 
 // Khối $$...$$ và \[...\], kể cả khi bên trong có dòng trống.
 md.block.ruler.before(
@@ -180,7 +222,7 @@ md.renderer.rules.link_close = () => "</span>";
 md.renderer.rules.table_open = () => '<div class="nb-md-table" tabindex="0"><table>';
 md.renderer.rules.table_close = () => "</table></div>";
 
-const Markdown = memo(function Markdown({ text }: { text: string }) {
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
   const html = useMemo(() => {
     try {
       return md.render(text);
@@ -225,7 +267,7 @@ function flat(text: string): string {
   return text.replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
 }
 
-function noteTitle(note: Note): string {
+export function noteTitle(note: Note): string {
   return note.title.trim() || flat(note.quote).slice(0, 70) || "Ghi chú chưa đặt tên";
 }
 
@@ -270,14 +312,19 @@ const NO_FILTERS: Filters = { query: "", book: "", ma: "", mark: "", star: false
 type ListProps = {
   notes: Note[];
   open: (n: Note) => void;
+  create: () => void;
+  review: () => void;
+  due: number;
   today: string;
   filters: Filters;
   setFilters: (next: Filters) => void;
   scrollTop: RefObject<number>;
 };
 
-function NoteList({ notes, open, today, filters, setFilters, scrollTop }: ListProps) {
+function NoteList({ notes, open, create, review, due, today, filters, setFilters, scrollTop }: ListProps) {
   const root = useRef<HTMLElement>(null);
+  const [printing, setPrinting] = useState(false);
+  const [printed, setPrinted] = useState("");
   const set = (delta: Partial<Filters>) => setFilters({ ...filters, ...delta });
 
   useLayoutEffect(() => {
@@ -330,7 +377,16 @@ function NoteList({ notes, open, today, filters, setFilters, scrollTop }: ListPr
       <header className="nb-list-head">
         <h2>Sổ tay</h2>
         <span className="nb-count" aria-live="polite">{filtering ? `${count} / ${notes.length}` : notes.length} ghi chú</span>
+        <button type="button" className="nb-primary nb-create" data-action="create-note" onClick={create}><Plus size={15} aria-hidden />Ghi chú mới</button>
       </header>
+      {notes.length > 0 && (
+        <div className="nb-list-tools">
+          <button type="button" className="nb-secondary" data-action="cards" onClick={review}><Layers size={15} aria-hidden />{due ? `Ôn ${due} thẻ đến hạn` : "Ôn thẻ"}</button>
+          <button type="button" className="nb-secondary" data-action="print-notes" disabled={!count || printing} title="Lưu các ghi chú đang hiện thành PDF để in" onClick={() => { setPrinted(""); setPrinting(true); }}><Printer size={15} aria-hidden />{printing ? "Đang tạo PDF…" : `Xuất PDF${filtering ? ` (${count})` : ""}`}</button>
+          {printed && <span className="nb-hint" role="status">{printed}</span>}
+        </div>
+      )}
+      {printing && <InGhiChu notes={groups.flatMap(([, items]) => items)} today={today} done={(msg) => { setPrinting(false); setPrinted(msg); }} />}
 
       <div className="nb-filters">
         <label className="nb-search">
@@ -403,7 +459,7 @@ function NoteList({ notes, open, today, filters, setFilters, scrollTop }: ListPr
       {!count && (
         <div className="nb-empty">
           <BookOpen size={26} aria-hidden />
-          <p>{notes.length ? "Không có ghi chú nào khớp bộ lọc." : "Sổ tay còn trống. Bôi đen một đoạn trong sách để ghi điều đầu tiên."}</p>
+          <p>{notes.length ? "Không có ghi chú nào khớp bộ lọc." : "Sổ tay còn trống. Bấm “Ghi chú mới”, hoặc bôi đen một đoạn trong sách."}</p>
         </div>
       )}
     </section>
@@ -412,10 +468,10 @@ function NoteList({ notes, open, today, filters, setFilters, scrollTop }: ListPr
 
 /* ---------- Một ghi chú ---------- */
 
-type EditorProps = Omit<Props, "notes" | "selected" | "open" | "today"> & { note: Note };
+type EditorProps = Omit<Props, "notes" | "selected" | "open" | "create" | "review" | "due" | "today"> & { note: Note };
 type Draft = Pick<Note, "title" | "quote" | "thought" | "answer" | "mine">;
 
-function NoteEditor({ note, back, patch, remove, link, error, hideBook }: EditorProps) {
+function NoteEditor({ note, ask, back, patch, remove, link, error, hideBook }: EditorProps) {
   const root = useRef<HTMLElement>(null);
   const alive = useRef(false);
   const images = useRef(note.images);
@@ -432,6 +488,10 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
   const [deleting, setDeleting] = useState(false);
   const [kind, setKind] = useState<ErrorKind>("khai-niem");
   const [message, setMessage] = useState("");
+  /** Ô nhận công thức đang soạn. */
+  const [formula, setFormula] = useState<"" | "answer" | "mine">("");
+  const answerBox = useRef<HTMLTextAreaElement>(null);
+  const mineBox = useRef<HTMLTextAreaElement>(null);
   const preview = useDeferredValue(draft.answer);
 
   useEffect(() => { images.current = note.images; }, [note.images]);
@@ -455,6 +515,38 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
     setDraft((current) => ({ ...current, ...delta }));
     patch(delta);
   };
+  const insertFormula = (text: string, block: boolean) => {
+    if (!formula) return;
+    const el = (formula === "answer" ? answerBox : mineBox).current;
+    const old = draft[formula];
+    const from = el?.selectionStart ?? old.length, to = el?.selectionEnd ?? from;
+    const before = old.slice(0, from), after = old.slice(to);
+    const head = block ? (before && !before.endsWith("\n") ? "\n" : "") : (before && !/\s$/.test(before) ? " " : "");
+    const tail = block ? (after.startsWith("\n") ? "" : "\n") : (after && !/^[\s.,;)]/.test(after) ? " " : "");
+    write({ [formula]: before + head + text + tail + after });
+    setFormula("");
+    const caret = (before + head + text + tail).length;
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange(caret, caret); });
+  };
+  /** Lấy chữ vừa chép ở Gemini, nối vào sau phần đã có chứ không ghi đè. */
+  const pasteAnswer = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).replace(/\r\n?/g, "\n").trim();
+      if (!alive.current) return;
+      if (!text) { setMessage("Chưa có chữ nào vừa được chép."); return; }
+      const old = draft.answer.trim();
+      write({ answer: old ? `${old}\n\n${text}` : text });
+      setMessage("");
+    } catch {
+      if (alive.current) setMessage("Chưa đọc được chữ vừa chép. Bấm vào ô lời giải rồi Ctrl+V nhé.");
+    }
+  };
+  const formulaButton = (field: "answer" | "mine") => (
+    <button type="button" className="nb-secondary nb-formula-open" data-action={`formula-${field}`} aria-expanded={formula === field}
+      onClick={() => setFormula(formula === field ? "" : field)}>
+      <Sigma size={15} aria-hidden />Chèn công thức
+    </button>
+  );
   const coverBook = (on: boolean) => {
     if (bookHidden.current === on) return;
     bookHidden.current = on;
@@ -534,7 +626,7 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
           <textarea className="nb-input nb-input-quote" rows={2} value={draft.quote} onChange={(e) => write({ quote: e.target.value })} />
         </label>
       ) : (
-        draft.quote.trim() && <blockquote className="nb-quote"><span>{draft.quote}</span></blockquote>
+        draft.quote.trim() && <blockquote className="nb-quote">{hasMath(draft.quote) ? <Markdown text={draft.quote} /> : <span>{draft.quote}</span>}</blockquote>
       )}
 
       {editing ? (
@@ -546,7 +638,7 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
         draft.thought.trim() && (
           <section className="nb-thought">
             <h3>Mình đoán ban đầu</h3>
-            <p>{draft.thought}</p>
+            {hasMath(draft.thought) ? <Markdown text={draft.thought} /> : <p>{draft.thought}</p>}
           </section>
         )
       )}
@@ -581,7 +673,13 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
             </div>
             {editing && (
               <>
-                <textarea className="nb-input nb-input-answer" rows={6} spellCheck={false} value={draft.answer} aria-label="Lời giải nguyên văn" placeholder="Dán câu trả lời vào đây, giữ nguyên Markdown và công thức" onChange={(e) => write({ answer: e.target.value })} />
+                <textarea ref={answerBox} className="nb-input nb-input-answer" rows={6} spellCheck={false} value={draft.answer} aria-label="Lời giải nguyên văn" placeholder={"Dán câu trả lời của Gemini vào đây.\nCông thức LaTeX như $E=\\frac{F}{S}$ tự hiện đẹp ở phần Xem trước."} onChange={(e) => write({ answer: e.target.value })} />
+                <div className="nb-answer-tools">
+                  <button type="button" className="nb-secondary nb-formula-open" data-action="paste-answer" onClick={() => void pasteAnswer()}><ClipboardPaste size={15} aria-hidden />Dán lời giải</button>
+                  {formulaButton("answer")}
+                  <button type="button" className="nb-secondary nb-formula-open" data-action="note-gemini" title="Chép đoạn trong sách kèm câu hỏi rồi mở Gemini" onClick={() => ask({ ...note, ...draft })}><Sparkles size={15} aria-hidden />Hỏi Gemini</button>
+                </div>
+                {formula === "answer" && <Formula insert={insertFormula} close={() => setFormula("")} />}
                 <p className="nb-hint">Dán ảnh bằng Ctrl+V ở bất kỳ ô nào.</p>
               </>
             )}
@@ -626,10 +724,13 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
             </section>
           )}
 
-          <label className="nb-field nb-mine">
+          <div className="nb-field nb-mine">
             <span>Mình ghi lại</span>
-            <textarea className="nb-input" rows={2} value={draft.mine} placeholder="Điều muốn nhớ, bằng lời của mình" onChange={(e) => write({ mine: e.target.value })} />
-          </label>
+            <textarea ref={mineBox} aria-label="Mình ghi lại" className="nb-input" rows={2} value={draft.mine} placeholder="Điều muốn nhớ, bằng lời của mình" onChange={(e) => write({ mine: e.target.value })} />
+            {formulaButton("mine")}
+            {formula === "mine" && <Formula insert={insertFormula} close={() => setFormula("")} />}
+            {hasMath(draft.mine) && <div className="nb-preview"><Markdown text={draft.mine} /></div>}
+          </div>
         </>
       )}
 
@@ -661,10 +762,10 @@ function NoteEditor({ note, back, patch, remove, link, error, hideBook }: Editor
   );
 }
 
-export default function Notebook({ notes, selected, open, today, ...actions }: Props) {
+export default function Notebook({ notes, selected, open, create, review, due, today, ...actions }: Props) {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const listScroll = useRef(0);
 
   if (selected) return <NoteEditor key={selected.id} note={selected} {...actions} />;
-  return <NoteList notes={notes} open={open} today={today} filters={filters} setFilters={setFilters} scrollTop={listScroll} />;
+  return <NoteList notes={notes} open={open} create={create} review={review} due={due} today={today} filters={filters} setFilters={setFilters} scrollTop={listScroll} />;
 }

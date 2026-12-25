@@ -109,9 +109,6 @@ export default function HocSach({ store }: { store: Store }) {
       </div>
 
       <div className="hs-gap">
-        {platform.soTay && <button type="button" className="hs-gap-dau st-mentors" data-action="mentors" onClick={()=>openDesk({resume:true,panel:"mentors"})}>
-          <ChevronRight size={16}/> Lời thầy dặn
-        </button>}
         <button className="hs-gap-dau" onClick={() => setHuongDan(!huongDan)}>
           {huongDan ? <ChevronDown size={16} /> : <ChevronRight size={16} />} {t("Cách học một buổi")}
         </button>

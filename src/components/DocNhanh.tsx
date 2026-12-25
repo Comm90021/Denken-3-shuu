@@ -34,16 +34,17 @@ function luuCho(d: TrangSach, ghim = false, xoa = false) {
     window.dispatchEvent(new Event(doi));
   } catch { /* Có thể đọc kể cả khi thiết bị hết chỗ lưu. */ }
 }
+/** Rời một buổi thì đóng luôn trang sách đọc nhanh mở từ buổi đó. */
+export function useDongSachKhiRoi(ma: string) {
+  useEffect(() => () => { window.dispatchEvent(new CustomEvent(dongBuoi,{detail:ma})); },[ma]);
+}
 export function DocTiep({ma,settings}: {ma:string;settings: Settings}) {
   const [,capNhat] = useState(0);
   useEffect(() => {
     const hien = () => capNhat(n => n+1);
     window.addEventListener(doi, hien);
-    return () => {
-      window.removeEventListener(doi, hien);
-      window.dispatchEvent(new CustomEvent(dongBuoi,{detail:ma}));
-    };
-  },[ma]);
+    return () => window.removeEventListener(doi, hien);
+  },[]);
   if (!docNhanhBat()) return null;
   const dir = thuMucSach(settings);
   const tiep = layCho(dir,ma);

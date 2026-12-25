@@ -1,5 +1,5 @@
 import { DeskHost } from "./components/sotay/Host";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import {
   BookMarked,
@@ -7,8 +7,10 @@ import {
   Calculator,
   CalendarClock,
   Flame,
+  GraduationCap,
   House,
   Scale,
+  Search,
   Settings as SettingsIcon,
   SquarePen,
   Target,
@@ -30,7 +32,9 @@ import Exam from "./views/Exam";
 import Rules from "./views/Rules";
 import Settings from "./views/Settings";
 import HocSach from "./views/HocSach";
+import TimNhanh, { moTimNhanh } from "./components/TimNhanh";
 import { DocNhanh } from "./components/DocNhanh";
+import { openDesk } from "./components/sotay/Host";
 import LuyenTinh from "./views/LuyenTinh";
 import VuiHost from "./components/vui/VuiHost";
 import LevelChip from "./components/vui/LevelChip";
@@ -222,6 +226,10 @@ export default function App() {
 
         <div className="header-spacer" />
 
+        <button type="button" className="header-stat tn-nut" data-action="tim-nhanh" title="Tìm bài, công thức, trang sách, ghi chú (Ctrl+K)" onClick={moTimNhanh}>
+          <Search className="h-3.5 w-3.5" strokeWidth={2} /> {t("Tìm")}<kbd className="label">Ctrl K</kbd>
+        </button>
+
         <LevelChip data={store.data} />
 
         <div className="header-stat" title={t("Chuỗi ngày liên tiếp đạt mục tiêu")}>
@@ -247,8 +255,8 @@ export default function App() {
             dưới đáy màn hình; phần còn lại của thanh bên bị ẩn đi. */}
         <div className="nav-tabs">
           {TABS.map((entry) => (
+          <Fragment key={entry.key}>
           <button
-            key={entry.key}
             className={`nav-item${tab === entry.key ? " active" : ""}`}
             onClick={() => setTab(entry.key)}
           >
@@ -260,6 +268,15 @@ export default function App() {
               <span className="nav-badge">{view.dueToday}</span>
             )}
             </button>
+            {/* Lời các senpai ở một chỗ riêng, thấy được từ mọi màn. */}
+            {entry.key === "hocSach" && platform.soTay && (
+              <button className="nav-item st-mentors" data-action="mentors" title="60 lời dặn của Tú, Suzuki, Tanaka, Mori, Yamamoto"
+                onClick={() => openDesk({ resume: true, panel: "mentors" })}>
+                <span className="nav-icon"><GraduationCap className="h-[18px] w-[18px]" strokeWidth={1.75} /></span>
+                <span className="nav-label">Lời senpai dặn</span>
+              </button>
+            )}
+          </Fragment>
           ))}
         </div>
 
@@ -353,6 +370,7 @@ export default function App() {
       <DongHoNoi store={store} />
       <BaiGiangHost store={store} />
       <DocNhanh store={store} />
+      <TimNhanh />
       <DeskHost store={store} />
       <VuiHost store={store} />
 

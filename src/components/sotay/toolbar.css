@@ -201,3 +201,5 @@
 @media (prefers-reduced-motion: reduce) {
   .stt-root * { transition: none !important; }
 }
+
+.stt-hint { padding: 0 5px; border: 1px solid var(--stt-line); border-radius: 4px; color: var(--stt-soft); font: 11px/17px Consolas, monospace; }

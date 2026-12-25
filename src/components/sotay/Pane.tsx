@@ -28,8 +28,17 @@ const MAX_HITS = 1000;
 const MAX_DORMANT = 2;
 const DORMANT_MS = 120_000;
 /** Hình trang đã vẽ được giữ lại, tính chung cho mọi sách đang mở. */
-const KEEP_BYTES = 24 * 1024 * 1024;
-const KEEP_COUNT = 12;
+const KEEP_BYTES = 96 * 1024 * 1024;
+const KEEP_COUNT = 32;
+/** Số trang vẽ sẵn trước và sau khung nhìn khi có bộ vẽ riêng. */
+const AHEAD = 3;
+const BEHIND = 1;
+/** Báo vị trí lên khung cha thưa hơn nhịp cuộn: mỗi lần báo là cả trình đọc tính lại. */
+const REPORT_MS = 80;
+/** Số trang được vẽ cùng lúc cho một sách, bằng số tiến trình của bộ vẽ. */
+const PAINTERS = 2;
+/** Ngừng cuộn chừng này mới dựng lớp chữ: đo bề rộng chữ rất nặng, làm khựng khung hình. */
+const STILL_MS = 260;
 /** Trang lướt qua nhanh hơn mức này thì không cần tải. */
 const SKIM_MS = 90;
 /** Các trang kề chờ khung còn lại tối đa chừng này. */
@@ -61,7 +70,6 @@ interface Found { hits: Hit[]; active: string | null }
 
 interface Loaded {
   key: string;
-  doc: PDFDocumentProxy;
   pages: number;
   ratio: number;
   stamp: string;
@@ -107,7 +115,7 @@ async function readRange(dir: string, file: string, begin: number, end: number, 
   while (at < end) {
     const stop = Math.min(end, at + MAX_READ);
     const part = await platform.soTay!.read(dir, file, at, stop);
-    if (part.stamp !== stamp) throw new ReadError("Tệp sách vừa thay đổi trên máy. Hãy mở lại để đọc bản mới.");
+    if (part.stamp !== stamp) throw new ReadError(STALE);
     const bytes = part.bytes;
     if (!bytes || bytes.length === 0) throw new ReadError("Không đọc được một phần của tệp sách.");
     const take = bytes.length > stop - at ? bytes.subarray(0, stop - at) : bytes;
@@ -146,22 +154,46 @@ class LocalTransport extends PDFDataRangeTransport {
   }
 }
 
-/** Một lần mở tệp. Khung đang giữ sách đổi `onFault` để nhận lỗi đọc về sau. */
+interface Painted { canvas: HTMLCanvasElement; ratio: number; total: number }
+interface PaintJob { num: number; width: number; rank: () => number; resolve: (p: Painted) => void; reject: (e: unknown) => void }
+
+const STALE = "Tệp sách vừa thay đổi trên máy. Hãy mở lại để đọc bản mới.";
+
+/**
+ * Một lần mở tệp. Khung đang giữ sách đổi `onFault` để nhận lỗi đọc về sau.
+ * Hình và chữ của trang do tiến trình PDFium đưa ra (`paint`, `lines`). PDF.js mất vài giây
+ * mới phân tích xong một cuốn, nên chỉ được gọi (`pdf`) khi bộ vẽ không chạy được.
+ */
 class Source {
-  readonly task: PDFDocumentLoadingTask;
   onFault: (error: unknown) => void;
-  private readonly transport: LocalTransport;
+  native = typeof platform.soTay?.page === "function";
   closed = false;
+  private task: PDFDocumentLoadingTask | null = null;
+  private transport: LocalTransport | null = null;
+  private opening: Promise<PDFDocumentProxy> | null = null;
+  private readonly waiting: PaintJob[] = [];
+  private painting = 0;
+  private readonly texts = new Map<number, Promise<Line[]>>();
 
   constructor(
-    dir: string,
-    file: string,
-    size: number,
-    stamp: string,
-    initial: Uint8Array,
+    private readonly dir: string,
+    private readonly file: string,
+    private readonly size: number,
+    private readonly stamp: string,
     onFault: (error: unknown) => void,
   ) {
     this.onFault = onFault;
+  }
+
+  pdf(): Promise<PDFDocumentProxy> {
+    this.opening ??= this.openPdf();
+    return this.opening;
+  }
+
+  private async openPdf(): Promise<PDFDocumentProxy> {
+    const { dir, file, size, stamp } = this;
+    const initial = await readRange(dir, file, 0, Math.min(CHUNK, size), stamp);
+    if (this.closed) throw new ReadError("Sách đã đóng.");
     this.transport = new LocalTransport(
       size,
       initial,
@@ -176,15 +208,132 @@ class Source {
       isEvalSupported: false,
       useSystemFonts: true,
     });
+    return this.task.promise;
+  }
+
+  /** Chữ của trang, gộp theo dòng. Toạ độ tính theo phần của trang (0..1). */
+  lines(num: number): Promise<Line[]> {
+    const old = this.texts.get(num);
+    if (old) return old;
+    const job = platform.soTay!.text(this.dir, this.file, num).then((r) => {
+      if (r.stamp !== this.stamp) throw new ReadError(STALE);
+      return groupChars(r.chars);
+    });
+    this.texts.set(num, job);
+    job.catch(() => this.texts.delete(num));
+    return job;
+  }
+
+  /** Xếp hàng vẽ một trang. `rank` nhỏ được vẽ trước và được hỏi lại mỗi lần chọn việc. */
+  paint(num: number, width: number, rank: () => number): { done: Promise<Painted>; cancel: () => void } {
+    let job: PaintJob;
+    const done = new Promise<Painted>((resolve, reject) => {
+      job = { num, width, rank, resolve, reject };
+      this.waiting.push(job);
+    });
+    this.pump();
+    return {
+      done,
+      cancel: () => {
+        const at = this.waiting.indexOf(job);
+        if (at >= 0) this.waiting.splice(at, 1);
+      },
+    };
+  }
+
+  private pump(): void {
+    while (!this.closed && this.painting < PAINTERS && this.waiting.length) {
+      let best = 0;
+      for (let i = 1; i < this.waiting.length; i++) if (this.waiting[i]!.rank() < this.waiting[best]!.rank()) best = i;
+      const job = this.waiting.splice(best, 1)[0]!;
+      this.painting++;
+      this.draw(job).then(job.resolve, job.reject).finally(() => {
+        this.painting--;
+        this.pump();
+      });
+    }
+  }
+
+  private async draw({ num, width }: PaintJob): Promise<Painted> {
+    const r = await platform.soTay!.page(this.dir, this.file, num, width);
+    if (r.stamp !== this.stamp) {
+      const error = new ReadError(STALE);
+      this.onFault(error);
+      throw error;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = r.width;
+    canvas.height = r.height;
+    const pixels = new Uint8ClampedArray(r.bytes.buffer as ArrayBuffer, r.bytes.byteOffset, r.width * r.height * 4);
+    canvas.getContext("2d", { alpha: false })!.putImageData(new ImageData(pixels, r.width, r.height), 0, 0);
+    return { canvas, ratio: r.ratio, total: r.total };
   }
 
   close(): void {
     if (this.closed) return;
     this.closed = true;
     dropSheets(this);
-    this.transport.abort();
-    void this.task.destroy().catch(() => undefined);
+    this.waiting.length = 0;
+    this.transport?.abort();
+    void this.task?.destroy().catch(() => undefined);
   }
+}
+
+interface Line extends Rect { text: string; /** Dòng mới bắt đầu sau đoạn này. */ last: boolean }
+
+/** Gộp các ký tự liền nhau trên cùng một dòng. Mỗi ký tự: mã, trái, trên, phải, dưới (phần triệu). */
+function groupChars(chars: Int32Array): Line[] {
+  const out: Line[] = [];
+  let text = "", l = 0, t = 0, r = 0, b = 0;
+  const flush = (last: boolean) => {
+    if (text.trim()) out.push({ text: text.trimEnd(), x: unit(l / 1e6), y: unit(t / 1e6), w: (r - l) / 1e6, h: (b - t) / 1e6, last });
+    else if (last && out.length) out[out.length - 1]!.last = true;
+    text = "";
+  };
+  for (let i = 0; i + 4 < chars.length; i += 5) {
+    const code = chars[i]!, cl = chars[i + 1]!, ct = chars[i + 2]!, cr = chars[i + 3]!, cb = chars[i + 4]!;
+    if (code === 10 || code === 13) { flush(true); continue; }
+    if (code < 32 || code === 0xfffe || code === 0xffff) continue;
+    const char = String.fromCodePoint(code);
+    if (code === 32 || cr <= cl || cb <= ct) { if (text) text += char; continue; }
+    if (text) {
+      const tall = Math.max(b - t, cb - ct);
+      const overlap = Math.min(b, cb) - Math.max(t, ct);
+      // Khung ký tự ôm sát nét nên dấu câu rất thấp: chỉ cần chạm dòng là đủ.
+      if (overlap < Math.min(b - t, cb - ct) * 0.3 || cl - r > tall * 1.8 || cl < l) flush(false);
+    }
+    if (!text) { l = cl; t = ct; r = cr; b = cb; }
+    text += char;
+    l = Math.min(l, cl); t = Math.min(t, ct); r = Math.max(r, cr); b = Math.max(b, cb);
+  }
+  flush(true);
+  return out;
+}
+
+const ruler = document.createElement("canvas").getContext("2d")!;
+ruler.font = "100px sans-serif";
+/** Bề ngang trang quy ước để đặt cỡ chữ trong lớp chữ. */
+const TEXT_UNIT = 600;
+
+function buildTextLayer(div: HTMLElement, lines: Line[], ratio: number): void {
+  const all = document.createDocumentFragment();
+  for (const line of lines) {
+    const span = document.createElement("span");
+    span.textContent = line.text;
+    span.setAttribute("role", "presentation");
+    const size = Math.max(4, line.h * TEXT_UNIT * ratio);
+    const natural = (ruler.measureText(line.text).width / 100) * size;
+    span.style.cssText = `left:${(line.x * 100).toFixed(3)}%;top:${(line.y * 100).toFixed(3)}%;`;
+    span.style.setProperty("--font-height", `${size.toFixed(2)}px`);
+    if (natural > 0) span.style.setProperty("--scale-x", (line.w * TEXT_UNIT / natural).toFixed(4));
+    all.append(span);
+    if (line.last) {
+      const br = document.createElement("br");
+      br.setAttribute("role", "presentation");
+      all.append(br);
+    }
+  }
+  div.append(all);
 }
 
 /** Trang đã vẽ xong nhưng không còn trên màn hình. Gắn với đúng một lần mở tệp nên không lẫn sách hay bản sách. */
@@ -194,6 +343,8 @@ interface Sheet {
   /** Cỡ vẽ: rộng × cao @ mật độ điểm ảnh. */
   key: string;
   canvas: HTMLCanvasElement;
+  /** Cao / rộng của trang. */
+  ratio: number;
   /** Lớp chữ đã dựng xong của chính trang này. */
   text: HTMLDivElement | null;
   /** Đang được nhìn thấy lúc rời đi; trang kề phải nhường chỗ cho nó. */
@@ -294,6 +445,21 @@ async function frameRatio(doc: PDFDocumentProxy, key: string, stamp: string, wan
   return ratio;
 }
 
+/** Lần cuộn gần nhất của bất kỳ khung nào; hai sách cuộn cùng nhau nên phải đợi chung. */
+let lastMove = -Infinity;
+
+/** Chạy khi mọi khung đã đứng yên. Trả về hàm huỷ. */
+function whenStill(run: () => void): () => void {
+  let timer = 0;
+  const check = () => {
+    const left = STILL_MS - (performance.now() - lastMove);
+    if (left <= 0) run();
+    else timer = window.setTimeout(check, left + 10);
+  };
+  timer = window.setTimeout(check, 0);
+  return () => window.clearTimeout(timer);
+}
+
 /** Các khung còn đang vẽ phần nhìn thấy; trang kề của mọi khung nhường cho chúng. */
 const busy = new Set<object>();
 
@@ -316,10 +482,14 @@ function fit(vw: number, vh: number, ratio: number) {
   return { s, x: (1 - vw * s) / 2, y: (ratio - vh * s) / 2 };
 }
 
-function buildGeo(w: number, h: number, zoom: number, ratio: number, pages: number): Geo {
+function pageWidth(w: number, zoom: number): number {
   const z = clamp(Number.isFinite(zoom) ? zoom : 100, 60, 220) / 100;
+  return Math.round(Math.max(120, w - GUTTER_LEFT - GUTTER_RIGHT) * z);
+}
+
+function buildGeo(w: number, h: number, zoom: number, ratio: number, pages: number): Geo {
   const room = Math.max(120, w - GUTTER_LEFT - GUTTER_RIGHT);
-  const pw = Math.round(room * z);
+  const pw = pageWidth(w, zoom);
   const ph = Math.round(pw * ratio);
   const top = Math.ceil(h * EYE);
   const pitch = ph + GAP;
@@ -384,7 +554,20 @@ async function extractText(doc: PDFDocumentProxy, num: number, ratio: number): P
 function pageText(book: Loaded, num: number): Promise<PageText> {
   const cached = book.texts.get(num);
   if (cached) return cached;
-  const job = extractText(book.doc, num, book.ratio);
+  const job = book.source.native
+    ? book.source.lines(num).then((lines) => {
+      const parts: string[] = [], runs: TextRun[] = [];
+      let length = 0;
+      for (const { x, y, w, h, text: raw } of lines) {
+        const text = fold(raw);
+        if (!text) continue;
+        runs.push({ x, y, w, h, from: length, to: length + text.length, turned: false });
+        parts.push(text);
+        length += text.length;
+      }
+      return { text: parts.join(""), runs };
+    })
+    : book.source.pdf().then((doc) => extractText(doc, num, book.ratio));
   book.texts.set(num, job);
   job.catch(() => book.texts.delete(num));
   return job;
@@ -430,7 +613,21 @@ function tidyTextLayer(layer: Element): void {
   layer.append(end);
 }
 
-function readSelection(root: HTMLElement): { page: number; rect: Rect; text: string } | null {
+/** Chữ trong vùng chọn. Lớp chữ gồm nhiều mảnh rời, chỉ xuống dòng ở chỗ sách xuống dòng. */
+function rangeText(range: Range, layer: Element, lang: Lang): string {
+  let out = "";
+  for (const span of layer.querySelectorAll("span")) {
+    const node = span.firstChild;
+    if (span.childElementCount || !node?.nodeValue || !range.intersectsNode(node)) continue;
+    const from = range.startContainer === node ? range.startOffset : 0;
+    const to = range.endContainer === node ? range.endOffset : node.nodeValue.length;
+    const part = node.nodeValue.slice(from, to);
+    if (part) out += part + (span.nextElementSibling?.tagName === "BR" ? "\n" : lang === "vi" ? " " : "");
+  }
+  return out.replaceAll("\0", "").replace(/[ \t]{2,}/g, " ").replace(/ *\n+ */g, "\n").trim();
+}
+
+function readSelection(root: HTMLElement, lang: Lang): { page: number; rect: Rect; text: string } | null {
   const selection = window.getSelection();
   if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
   const range = selection.getRangeAt(0).cloneRange();
@@ -441,10 +638,9 @@ function readSelection(root: HTMLElement): { page: number; rect: Rect; text: str
   const pageEl = layer.closest<HTMLElement>("[data-page]");
   if (!pageEl) return null;
 
-  const whole = startLayer === endLayer;
   if (startLayer !== layer) range.setStart(layer, 0);
   if (endLayer !== layer) range.setEnd(layer, layer.childNodes.length);
-  const text = (whole ? selection.toString() : range.toString()).replaceAll("\0", "").trim();
+  const text = rangeText(range, layer, lang);
   if (!text) return null;
 
   const box = pageEl.getBoundingClientRect();
@@ -513,7 +709,6 @@ function textInside(pageEl: HTMLElement, rect: Rect, lang: Lang): string {
 /* ------------------------------------------------------------------ */
 
 interface PageProps {
-  doc: PDFDocumentProxy;
   source: Source;
   num: number;
   width: number;
@@ -525,6 +720,8 @@ interface PageProps {
   allow: boolean;
   /** Trang đang được nhìn thấy nên cần lớp chữ. */
   text: boolean;
+  /** Trang nhỏ hơn được vẽ trước. */
+  rank: (num: number) => number;
   /** Số mili giây nên chờ trước khi tải, khác 0 khi đang cuộn. */
   pause: () => number;
   /** Báo đã vẽ xong (hoặc hỏng) ở cỡ `key`; null khi trang bị gỡ. */
@@ -533,8 +730,7 @@ interface PageProps {
 
 interface Job { key: string; width: number; height: number; dpr: number }
 
-function placeSheet(page: PDFPageProxy, width: number, height: number) {
-  const view = page.getViewport({ scale: 1 });
+function placeSheet(view: { width: number; height: number }, width: number, height: number) {
   const place = fit(view.width, view.height, height / width);
   return {
     scale: place.s * width,
@@ -545,17 +741,22 @@ function placeSheet(page: PDFPageProxy, width: number, height: number) {
   };
 }
 
-const PageView = memo(function PageView({ doc, source, num, width, height, dpr, sizeKey, allow, text, pause, report }: PageProps) {
+/** Bề ngang (điểm ảnh) xin bộ vẽ cho một trang. */
+const nativeWidth = (width: number, dpr: number) => clamp(Math.round(width * dpr), 200, 2400);
+
+const PageView = memo(function PageView({ source, num, width, height, dpr, sizeKey, allow, text, rank, pause, report }: PageProps) {
   const canvasHost = useRef<HTMLDivElement>(null);
   const textHost = useRef<HTMLDivElement>(null);
   const drawnOnce = useRef(false);
   /** Canvas đang hiện, chỉ gồm hình đã vẽ trọn vẹn. */
-  const painted = useRef<{ source: Source; key: string; canvas: HTMLCanvasElement } | null>(null);
+  const painted = useRef<{ source: Source; key: string; canvas: HTMLCanvasElement; ratio: number } | null>(null);
   /** Lớp chữ đã dựng xong, có thể lấy lại từ lần xem trước. */
   const textReady = useRef<HTMLDivElement | null>(null);
   const seen = useRef(false);
   useLayoutEffect(() => { seen.current = text; }, [text]);
   const [page, setPage] = useState<PDFPageProxy | null>(null);
+  /** Cao / rộng của trang do bộ vẽ báo, đủ để đặt hình khi chưa có PDF.js. */
+  const [ratio, setRatio] = useState(0);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // Cỡ vẽ và lớp chữ chỉ chốt khi tới lượt; mất lượt giữa chừng không huỷ việc đang làm.
@@ -567,10 +768,11 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
   const jobKey = job?.key ?? null;
 
   useEffect(() => {
-    if (!begun) return;
+    // Có bộ vẽ riêng thì không cần PDF.js.
+    if (source.native || !begun) return;
     let alive = true;
     const timer = window.setTimeout(() => {
-      doc.getPage(num).then(
+      source.pdf().then((doc) => doc.getPage(num)).then(
         (p) => { if (alive) setPage(p); },
         () => { if (alive) setFailed(true); },
       );
@@ -579,7 +781,7 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
       alive = false;
       window.clearTimeout(timer);
     };
-  }, [begun, doc, num, attempt, pause]);
+  }, [begun, source, num, attempt, pause]);
 
   // Trang hỏng cũng phải nhường lượt cho trang sau.
   useEffect(() => {
@@ -587,15 +789,21 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
   }, [failed, jobKey, num, report]);
   useEffect(() => () => { report(num, null); }, [num, report]);
 
-  const sheet = useMemo(() => (page ? placeSheet(page, width, height) : null), [page, width, height]);
+  const sheet = useMemo(() => {
+    const view = page ? page.getViewport({ scale: 1 }) : ratio ? { width: 1, height: ratio } : null;
+    return view && placeSheet(view, width, height);
+  }, [page, ratio, width, height]);
+  const drawable = source.native ? null : page;
+  const hasPicture = ratio > 0;
 
   useEffect(() => {
     const host = canvasHost.current;
-    if (!page || !job || !host) return;
-    const show = (canvas: HTMLCanvasElement) => {
+    if (!job || !host || !(source.native || drawable)) return;
+    const show = (canvas: HTMLCanvasElement, ratio: number) => {
       const old = painted.current;
       host.replaceChildren(canvas);
-      painted.current = { source, key: job.key, canvas };
+      painted.current = { source, key: job.key, canvas, ratio };
+      setRatio(ratio);
       // Giữ cỡ cũ khi còn chỗ: bật rồi tắt sổ ghi chú sẽ quay lại đúng cỡ này.
       if (old) keepSheet({ ...old, num, text: null, seen: false });
       setFailed(false);
@@ -605,18 +813,41 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
     if (kept) {
       drawnOnce.current = true;
       textReady.current ??= kept.text;
-      show(kept.canvas);
+      show(kept.canvas, kept.ratio);
       return;
     }
     let alive = true;
-    let task: RenderTask | null = null;
+    let task: { cancel: () => void } | null = null;
     const delay = !drawnOnce.current ? 0 : host.firstChild ? 140 : 50;
     drawnOnce.current = true;
     // Lần đầu vẽ ngay; các lần sau chờ một nhịp để kéo giãn khung không vẽ thừa.
     const timer = window.setTimeout(() => {
-      const area = placeSheet(page, job.width, job.height);
+      if (source.native) {
+        const wide = nativeWidth(job.width, job.dpr);
+        const current = painted.current;
+        if (current?.canvas.width === wide) {
+          painted.current = { ...current, key: job.key };
+          setFailed(false);
+          report(num, job.key);
+          return;
+        }
+        const order = source.paint(num, wide, () => rank(num));
+        task = order;
+        order.done.then(
+          (p) => {
+            if (alive) show(p.canvas, p.ratio);
+            // Trang vừa cuộn khỏi khung nhưng đã vẽ xong thì để dành.
+            else keepSheet({ source, num, key: job.key, canvas: p.canvas, ratio: p.ratio, text: null, seen: false });
+          },
+          () => { if (alive) setFailed(true); },
+        );
+        return;
+      }
+      if (!drawable) return;
+      const natural = drawable.getViewport({ scale: 1 });
+      const area = placeSheet(natural, job.width, job.height);
       const density = Math.min(job.dpr, Math.sqrt(MAX_PIXELS / (area.width * area.height)));
-      const viewport = page.getViewport({ scale: area.scale * density });
+      const viewport = drawable.getViewport({ scale: area.scale * density });
       const pixelWidth = Math.max(1, Math.round(viewport.width));
       const pixelHeight = Math.max(1, Math.round(viewport.height));
       const current = painted.current;
@@ -627,18 +858,20 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
         return;
       }
       const canvas = document.createElement("canvas");
+      let render: RenderTask;
       canvas.width = pixelWidth;
       canvas.height = pixelHeight;
       try {
-        task = page.render({ canvas, viewport });
+        render = drawable.render({ canvas, viewport });
       } catch {
         setFailed(true);
         return;
       }
-      task.promise.then(
+      task = render;
+      render.promise.then(
         () => {
           if (!alive) { canvas.width = 0; return; }
-          show(canvas);
+          show(canvas, natural.height / natural.width);
         },
         () => {
           canvas.width = 0;
@@ -651,13 +884,14 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
       window.clearTimeout(timer);
       task?.cancel();
     };
-  }, [page, job, attempt, source, num, report]);
+  }, [drawable, job, attempt, source, num, rank, report]);
 
   // Lớp chữ co giãn bằng --total-scale-factor nên chỉ cần dựng một lần.
   // Phải đứng sau effect vẽ hình: effect đó lấy lại lớp chữ cũ nếu có.
   useEffect(() => {
     const host = textHost.current;
-    if (!page || !wantText || !host) return;
+    const native = source.native;
+    if (!wantText || !host || !(native ? hasPicture : page)) return;
     const ready = textReady.current;
     if (ready) {
       host.replaceChildren(ready);
@@ -667,7 +901,20 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
     let layer: TextLayer | null = null;
     const div = document.createElement("div");
     div.className = "textLayer";
-    const timer = window.setTimeout(() => {
+    const stop = whenStill(() => {
+      if (native) {
+        source.lines(num).then((lines) => {
+          if (!alive) return;
+          buildTextLayer(div, lines, painted.current?.ratio || height / width);
+          const end = document.createElement("div");
+          end.className = "endOfContent";
+          div.append(end);
+          host.replaceChildren(div);
+          textReady.current = div;
+        }, () => { /* trang không có chữ: hình vẫn đọc được */ });
+        return;
+      }
+      if (!page) return;
       host.replaceChildren(div);
       layer = new TextLayer({
         textContentSource: page.streamTextContent({ includeMarkedContent: true }),
@@ -684,14 +931,16 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
         },
         () => { /* đã huỷ, hoặc trang không có chữ: hình vẫn đọc được */ },
       );
-    }, pause());
+    });
     return () => {
       alive = false;
-      window.clearTimeout(timer);
+      stop();
       layer?.cancel();
       div.remove();
     };
-  }, [page, wantText, pause]);
+    // Cỡ trang chỉ dùng khi chưa rõ tỉ lệ; lớp chữ tự co giãn theo khung.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, wantText, source, num, hasPicture]);
 
   // Khi trang bị gỡ: chuyển nguyên canvas và lớp chữ sang danh sách để dành, không sao chép.
   useEffect(() => () => {
@@ -719,7 +968,7 @@ const PageView = memo(function PageView({ doc, source, num, width, height, dpr, 
         <div
           className="st-text"
           ref={textHost}
-          style={{ "--total-scale-factor": (sheet?.scale ?? 1) * (page?.userUnit ?? 1) } as CSSProperties}
+          style={{ "--total-scale-factor": source.native ? (sheet?.width ?? width) / TEXT_UNIT : (sheet?.scale ?? 1) * (page?.userUnit ?? 1) } as CSSProperties}
         />
       </div>
       {failed && (
@@ -781,6 +1030,8 @@ function Finder({ book, found, setFound, currentPage, onJump, onClose, focusTick
       let unpublished = false;
       for (let i = 0; i < book.pages && hits.length < MAX_HITS; i++) {
         const num = ((first - 1 + i) % book.pages) + 1;
+        // Hai tiến trình cùng đọc chữ thì nên giao sẵn vài trang tới.
+        if (book.source.native) for (let k = 1; k <= 3; k++) pageText(book, ((first - 1 + i + k) % book.pages) + 1).catch(() => undefined);
         try {
           const source = await pageText(book, num);
           if (!alive) return;
@@ -973,6 +1224,7 @@ export default function Pane(props: PaneProps) {
   const frame = useRef(0);
   /** Lúc cuộn gần nhất, không tính cú nhảy thẳng tới đích. */
   const movedAt = useRef(-Infinity);
+  const reporting = useRef({ at: -Infinity, timer: 0 });
   const placed = useRef<{ book: Loaded; geo: Geo; target: Spot } | null>(null);
   const dragRef = useRef<Drag | null>(null);
 
@@ -1006,18 +1258,34 @@ export default function Pane(props: PaneProps) {
         source = book.source;
         source.onFault = fail;
       } else {
-        const initial = await readRange(dir, file, 0, Math.min(CHUNK, meta.size), meta.stamp);
-        if (!alive) return;
-        const opened = new Source(dir, file, meta.size, meta.stamp, initial, fail);
+        const opened = new Source(dir, file, meta.size, meta.stamp, fail);
         source = opened;
-        const doc = await opened.task.promise;
-        if (!alive) return;
-        // Đo ngay trang cần đọc: trang này đằng nào cũng phải tải.
-        const ratio = await frameRatio(doc, bookKey, meta.stamp, latest.current.props.target.page);
-        if (!alive) return;
-        book = {
-          key: bookKey, doc, pages: doc.numPages, ratio, stamp: meta.stamp, size: meta.size, texts: new Map(), source: opened,
-        };
+        let pages = 0, ratio = 0;
+        if (opened.native) {
+          // Vẽ luôn trang cần đọc, đúng cỡ khung hiện tại, rồi để dành cho PageView lấy ra dùng.
+          const el = scroller.current, { target: at, zoom: z } = latest.current.props;
+          const num = Math.max(1, Math.round(at.page) || 1), dpr = window.devicePixelRatio || 1;
+          const pw = pageWidth(el?.clientWidth || 700, z);
+          const first = (n: number) => opened.paint(n, nativeWidth(pw, dpr), () => 0).done.then((p) => ({ ...p, num: n }));
+          const p = await first(num).catch((e: unknown) => (num > 1 && !(e instanceof ReadError) ? first(1) : Promise.reject(e))).catch(() => null);
+          if (!alive) return;
+          if (p) {
+            const known = ratios.get(bookKey);
+            pages = p.total;
+            ratio = known?.stamp === meta.stamp ? known.ratio : p.ratio;
+            ratios.set(bookKey, { stamp: meta.stamp, ratio });
+            keepSheet({ source: opened, num: p.num, key: `${pw}x${Math.round(pw * ratio)}@${dpr}`, canvas: p.canvas, ratio: p.ratio, text: null, seen: true });
+          } else opened.native = false;
+        }
+        if (!pages) {
+          const doc = await opened.pdf();
+          if (!alive) return;
+          // Đo ngay trang cần đọc: trang này đằng nào cũng phải tải.
+          ratio = await frameRatio(doc, bookKey, meta.stamp, latest.current.props.target.page);
+          if (!alive) return;
+          pages = doc.numPages;
+        }
+        book = { key: bookKey, pages, ratio, stamp: meta.stamp, size: meta.size, texts: new Map(), source: opened };
       }
       held = book;
       setProblem(null);
@@ -1068,6 +1336,12 @@ export default function Pane(props: PaneProps) {
       : { book, geo: g, first, last, lead }));
   }, []);
 
+  /** Trang trong khung nhìn trước, rồi tới trang kề, ưu tiên phía sau vì người đọc thường đi xuống. */
+  const rank = useCallback((num: number) => {
+    const away = num - pos.current.page;
+    return away >= 0 ? away : -away + 0.5;
+  }, []);
+
   const pause = useCallback(() => (performance.now() - movedAt.current < 150 ? SKIM_MS : 0), []);
 
   const report = useCallback((num: number, key: string | null) => {
@@ -1095,6 +1369,9 @@ export default function Pane(props: PaneProps) {
     const y = unit(spot.y);
     pos.current = { page, y };
     if (how !== "layout") {
+      // Bị đưa tới chỗ khác thì vị trí cuộn chưa kịp báo không còn đúng nữa.
+      window.clearTimeout(reporting.current.timer);
+      reporting.current.timer = 0;
       byUser.current = false;
       if (spot.x !== undefined) center.current = unit(spot.x + (spot.w ?? 0) / 2);
     }
@@ -1126,7 +1403,10 @@ export default function Pane(props: PaneProps) {
     frame.current = requestAnimationFrame(tick);
   }, [refreshRange, stopGlide]);
 
-  useEffect(() => () => { stopGlide(); }, [stopGlide]);
+  useEffect(() => {
+    const r = reporting.current;
+    return () => { stopGlide(); window.clearTimeout(r.timer); r.timer = 0; };
+  }, [stopGlide]);
 
   useLayoutEffect(() => {
     geoRef.current = geo;
@@ -1154,7 +1434,7 @@ export default function Pane(props: PaneProps) {
     if (!el || !g) return;
     const own = Math.abs(el.scrollTop - expected.current) < 1.5;
     expected.current = Number.NaN;
-    if (!own) movedAt.current = performance.now();
+    if (!own) movedAt.current = lastMove = performance.now();
     refreshRange(own || !byUser.current ? pos.current.page : undefined);
     if (!byUser.current) return;
     center.current = unit((el.scrollLeft + g.w / 2 - g.left) / g.pw);
@@ -1162,7 +1442,16 @@ export default function Pane(props: PaneProps) {
     const next = spotAt(el.scrollTop, g);
     if (next.page === pos.current.page && next.y === pos.current.y) return;
     pos.current = next;
-    props.onPosition({ ...next, stamp: latest.current.stamp });
+    const r = reporting.current;
+    if (r.timer) return;
+    const send = () => {
+      r.timer = 0;
+      r.at = performance.now();
+      latest.current.props.onPosition({ ...pos.current, stamp: latest.current.stamp });
+    };
+    const wait = REPORT_MS - (performance.now() - r.at);
+    if (wait <= 0) send();
+    else r.timer = window.setTimeout(send, wait);
   };
 
   /* ---- chọn chữ ---- */
@@ -1213,7 +1502,7 @@ export default function Pane(props: PaneProps) {
         reset();
         const { props: p, stamp } = latest.current;
         if (p.boxMode || p.hiddenBook) return;
-        const picked = readSelection(el);
+        const picked = readSelection(el, p.lang);
         if (picked) p.onSelect({ page: picked.page, ...picked.rect, stamp }, picked.text);
       }, 0);
     };
@@ -1379,14 +1668,16 @@ export default function Pane(props: PaneProps) {
     const { first, last, lead } = shown;
     const done = (n: number) => drawn.get(n) === sizeKey;
     const visible: number[] = [];
-    for (let n = Math.max(1, first - 1); n <= Math.min(geo.pages, last + 1); n++) visible.push(n);
+    const native = loaded.source.native;
+    for (let n = Math.max(1, first - BEHIND); n <= Math.min(geo.pages, last + (native ? AHEAD : 1)); n++) visible.push(n);
 
     return visible.map((num) => {
       const list = notesByPage.get(num) ?? [];
       const tops = spread(list, geo.ph);
       const onScreen = num >= first && num <= last;
       // Thứ tự: trang đang đọc, phần còn lại trong khung nhìn, rồi trang sau và trang trước khi rảnh.
-      const allow = live && (num === lead || (onScreen
+      // Bộ vẽ riêng tự xếp hàng theo `rank` nên trang nào cũng được gửi ngay.
+      const allow = live && (native || num === lead || (onScreen
         ? done(lead)
         : calm === shown && (num > last || last === geo.pages || done(last + 1))));
       return (
@@ -1403,7 +1694,6 @@ export default function Pane(props: PaneProps) {
             style={{ left: geo.left, width: geo.pw, height: geo.ph }}
           >
             <PageView
-              doc={loaded.doc}
               source={loaded.source}
               num={num}
               width={geo.pw}
@@ -1412,6 +1702,7 @@ export default function Pane(props: PaneProps) {
               sizeKey={sizeKey}
               allow={allow}
               text={allow && onScreen}
+              rank={rank}
               pause={pause}
               report={report}
             />
@@ -1461,7 +1752,7 @@ export default function Pane(props: PaneProps) {
         </div>
       );
     });
-  }, [geo, loaded, shown, live, calm, drawn, sizeKey, dpr, notesByPage, hitsByPage, found.active, activeId, boxMode, drag, pause, report]);
+  }, [geo, loaded, shown, live, calm, drawn, sizeKey, dpr, notesByPage, hitsByPage, found.active, activeId, boxMode, drag, rank, pause, report]);
 
   return (
     <div

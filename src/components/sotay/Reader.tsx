@@ -11,8 +11,11 @@ const Pane=lazy(()=>import("./Pane"));
 const StudyTools=lazy(()=>import("./StudyTools"));
 const K01=lazy(()=>import("./K01"));
 import Toolbar from "./Toolbar";
+import {hoiGemini,mauDaChon,nhoCho,nhoMau,toanManHinh,type Mau} from "./tien-ich";
 const Mentors=lazy(()=>import("./Mentors"));
 const Notebook=lazy(()=>import("./Notebook"));
+const Cards=lazy(()=>import("./Cards"));
+import {denHan,khoa,nhoHen} from "./on-ghi-chu";
 import "./reader.css";
 
 type Args={start:Start;store:Store;close:()=>void};
@@ -20,15 +23,15 @@ type Frame={pos:Position;panel:Panel;id?:string};
 type Pick={lang:Lang;spot:Spot;text:string;image?:string};
 type FileInfo={size:number;stamp:string;pages:number};
 const api=platform.soTay!;
-const titles={review:"Ôn nhanh và tra từ",notes:"Sổ tay",mentors:"Lời thầy dặn",lesson:"Ngoài đời và vì sao",toc:"Mục lục",backup:"Dữ liệu Sổ tay","":""};
+const titles={review:"Ôn nhanh và tra từ",notes:"Sổ tay",mentors:"Lời senpai dặn",cards:"Ôn ghi chú",lesson:"Ngoài đời và vì sao",toc:"Mục lục",backup:"Dữ liệu Sổ tay","":""};
 const langs:Lang[]=["jp","vi"];
 function atNote(p:Position,n:Note):Position{
   return {...p,book:n.book,ma:n.ma,jp:point(n.jp),vi:point(n.vi)};
 }
 function init(start:Start,d:NotebookData):Frame{
-  const n=start.errorId?d.notes.find(m=>m.errorId===start.errorId):undefined;
+  const n=start.errorId?d.notes.find(m=>m.errorId===start.errorId):start.noteId?d.notes.find(m=>m.id===start.noteId):undefined;
   const pos=startAt(start,d);
-  return {pos:n?atNote(pos,n):pos,panel:start.panel||"",id:n?.id};
+  return {pos:n?atNote(pos,n):pos,panel:start.panel||(n&&start.noteId?"notes":""),id:n?.id};
 }
 export default function Reader(args:Args){
   const [initial,set]=useState<NotebookData>();
@@ -57,6 +60,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   const [query,setQuery]=useState("");
   const [box,setBox]=useState(false);
   const [cover,setCover]=useState(false);
+  const [mau,setMau]=useState<Mau>(mauDaChon);
+  const doiMau=(m:Mau)=>{setMau(m);nhoMau(m)};
   const [message,say]=useState("");
   const [status,setStatus]=useState("");
   const [failed,setFailed]=useState("");
@@ -64,6 +69,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   const side=useRef<HTMLDivElement>(null);
   const area=useRef<HTMLDivElement>(null);
   const frame={pos:p,panel,id};
+  /** Trang đứng riêng, không mở sách. */
+  const rieng=panel==="mentors"||panel==="cards";
   const book=p.book,active=p.active;
   const info=(l:Lang)=>files[textFile(book,l)];
   const count=(l:Lang)=>info(l)?.pages||atlas(book)?.count[l==="jp"?0:1]||10000;
@@ -78,7 +85,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   const pinned=data.journal[pinKey];
   const linked=(s:Lang,at:Spot)=>matchSpot(s,at,pairs,count(other(s)));
   const near=useMemo(()=>linked(active,p[active]),[active,p,pairs]);
-  const visible:Lang[]=panel?[active]:p.mode==="dual"?langs:[p.mode];
+  // Mở bảng bên phải không được cất bớt sách: hai sách và bảng thành ba cột.
+  const visible:Lang[]=p.mode==="dual"?langs:[p.mode];
   const fields=JSON.stringify(p);
   const last=useRef({data,pos:p});
   // Vị trí mới nhất của từng bài trong phiên này, luôn mới hơn data.journal.
@@ -87,6 +95,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   const seq=useRef(0);
   const serialise=useCallback(()=>{
     const {data:d,pos}=last.current;
+    nhoHen(d);
+    nhoCho({ma:pos.ma,book:pos.book,jp:pos.jp.page,vi:pos.vi.page});
     const current=JSON.stringify(pos);
     return JSON.stringify({...d,journal:{...d.journal,...visited.current,last:current}});
   },[]);
@@ -105,7 +115,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   },[data,p]);
   // Pane chỉ báo phiên bản của sách đang mở; bản còn lại được hỏi trước, một lần cho mỗi môn.
   useEffect(()=>{
-    if(panel==="mentors"||asked.current.has(book))return;
+    if(rieng||asked.current.has(book))return;
     asked.current.add(book);
     const key=textFile(book,other(active));
     api.read(dir,key).then(({size,stamp})=>setFiles(f=>f[key]?f:{...f,[key]:{size,stamp,pages:0}}))
@@ -176,6 +186,21 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     const vi=matchSpot("jp",pt,mappings(to,data.pairs,true),atlas(to)?.count[1]||10000).spot;
     restore({pos:{...p,book:to,ma,jp:pt,vi},panel:""});
   }
+  /** Thôi trang đứng riêng: từ sách sang thì về sách, từ ngoài vào thì đóng. */
+  function thoi(){if(panel==="cards"&&history.length)back();else void leave()}
+  // Tìm nhanh (Ctrl+K) nhảy tới chỗ khác khi sách đang mở sẵn.
+  useEffect(()=>{
+    const di=(e:Event)=>{
+      const next:Start=(e as CustomEvent).detail||{};
+      const to=init(next,{...data,journal:{...data.journal,...visited.current,last:fields}});
+      remember();
+      restore({...to,pos:{...to.pos,zoom:p.zoom,sync:p.sync,split:p.split,side:p.side}});
+    };
+    const dong=(e:Event)=>void leave((e as CustomEvent).detail);
+    window.addEventListener("denken:so-tay",di);
+    window.addEventListener("denken:dong-so-tay",dong);
+    return ()=>{window.removeEventListener("denken:so-tay",di);window.removeEventListener("denken:dong-so-tay",dong)};
+  });
   function position(lang:Lang,at:Spot,manual=false,align=false){
     const peer=other(lang);
     const snap=align||p.sync||p.mode!=="dual";
@@ -190,7 +215,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
       pos.active=mode;pos.ma=atPage(book,mode,pos[mode],pos.ma);
     }
     if(mode==="dual"&&p.mode!=="dual"&&p.sync)pos[other(active)]=point(linked(active,p[active]).spot);
-    restore({pos,panel:mode==="dual"?"":panel,id:mode==="dual"?undefined:id});
+    restore({pos,panel,id});
   }
   function finishPair(n:Note,l:Lang,spot:Spot){
     const revised={...n,[l]:spot,linked:true,updated:new Date().toISOString()};
@@ -221,22 +246,68 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     if(editNow)openNote(n,l);
     else setUndo({label:"Đã đánh dấu "+mark,run:()=>update(d=>({...d,notes:d.notes.filter(v=>v.id!==n.id)}))});
   }
+  const turn=(page:number)=>{
+    if(Number.isInteger(page)&&page>=1&&page<=count(active)){if(!pairing)remember();position(active,{page,y:.05},true)}
+  };
+  /** Hỏi về vùng vừa chọn: tạo sẵn ghi chú để dán lời giải vào đúng chỗ. */
+  async function ask(chosen:Pick){
+    create("?",true,chosen);
+    say(await hoiGemini(`${book} ${chosen.lang.toUpperCase()} trang ${chosen.spot.page} (bài ${p.ma})`,chosen.text,chosen.image));
+  }
+  function shortcut(e:KeyboardEvent,el:Element|null):boolean{
+    if(e.key==="F11"){toanManHinh();return true}
+    if(rieng||e.altKey)return false;
+    const zoom=(z:number)=>{setFrame(f=>({...f,pos:{...f.pos,zoom:Math.min(220,Math.max(60,z))}}));return true};
+    if(e.ctrlKey||e.metaKey){
+      if(e.key==="="||e.key==="+")return zoom(p.zoom+10);
+      if(e.key==="-")return zoom(p.zoom-10);
+      if(e.key==="0")return zoom(100);
+      return false;
+    }
+    if(e.repeat&&!e.key.startsWith("Arrow"))return false;
+    if(el?.closest("input,textarea,select,[contenteditable],[role=separator],.stt-menu,.nb-formula"))return false;
+    // Trang rộng hơn khung thì để mũi tên ngang kéo trang như thường.
+    if(e.key==="ArrowLeft"&&p.zoom<=100){turn(p[active].page-1);return true}
+    if(e.key==="ArrowRight"&&p.zoom<=100){turn(p[active].page+1);return true}
+    switch(e.key.toLowerCase()){
+      case "n":create("?",true,pick);return true;
+      case "s":show("notes");return true;
+      case "k":setBox(!box);select(undefined);return true;
+      case "g":if(pick){void ask(pick);return true}return false;
+      case "d":doiMau(mau==="toi"?"sang":"toi");return true;
+    }
+    return false;
+  }
   function handleKey(e:KeyboardEvent){
     if(e.isComposing)return;
     const el=e.target instanceof Element?e.target:null;
+    if(shortcut(e,el)){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.key==="Escape"){
       // Ô tìm chữ, ô số trang và bảng tùy chọn tự xử lý Esc và tự chặn lan truyền.
-      if(el?.closest(".st-find,.stt-page-input")||document.querySelector(".stt-menu"))return;
+      if(el?.closest(".st-find,.stt-page-input,.nb-formula")||document.querySelector(".stt-menu"))return;
       e.stopImmediatePropagation();e.preventDefault();
       // Giữ Esc để đóng ô tìm chữ không được đóng luôn trình đọc.
       if(e.repeat)return;
-      if(pick)select(undefined);else if(pairing)back();else if(box)setBox(false);else if(panel&&panel!=="mentors")show("");else void leave();
+      if(pick)select(undefined);else if(pairing)back();else if(box)setBox(false);else if(panel&&!rieng)show("");else thoi();
     }else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!el?.closest(".st-desk,input,textarea,select,[contenteditable]")){
       // Trong .st-desk, phím phải tới được Pane; khung ngoài cùng đã chặn lan ra ứng dụng.
       if(["1","2","3","4","5"," "].includes(e.key))e.stopPropagation();
     }
   }
   useEffect(()=>{window.addEventListener("keydown",handleKey,true);return ()=>window.removeEventListener("keydown",handleKey,true)});
+  // Ctrl + lăn chuột để phóng, như mọi trình đọc PDF. React gắn wheel ở chế độ passive nên phải tự gắn.
+  const reading=!rieng;
+  useEffect(()=>{
+    const el=area.current;
+    if(!el)return;
+    const onWheel=(e:WheelEvent)=>{
+      if(!e.ctrlKey||!(e.target instanceof Element)||!e.target.closest(".st-pane"))return;
+      e.preventDefault();e.stopPropagation();
+      setFrame(f=>({...f,pos:{...f.pos,zoom:Math.min(220,Math.max(60,f.pos.zoom+(e.deltaY<0?10:-10)))}}));
+    };
+    el.addEventListener("wheel",onWheel,{passive:false,capture:true});
+    return ()=>el.removeEventListener("wheel",onWheel,true);
+  },[reading]);
   function practice(key:string){
     void leave(()=>diToi(key.includes(":")?{tab:"browse",ids:[key],tieuDe:"K01 · Máy biến áp"}:{tab:"luyenTinh",dang:key}));
   }
@@ -259,8 +330,11 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
       errors={store.data!.soLoi.filter(v=>!v.daXoa&&v.maBuoi===p.ma).map(v=>v.ghiChu||v.loai)}
       open={openNote} go={jump} query={query}
       lesson={()=>{remember();restore({pos:resume("K01"),panel:"lesson"})}}/>;
-    if(panel==="notes")return <Notebook selected={selected} notes={data.notes} open={openNote} back={()=>restore({pos:p,panel:"notes"})}
+    if(panel==="notes")return <Notebook ask={async n=>say(await hoiGemini(`${n.book} ${n.origin.toUpperCase()} trang ${n[n.origin].page} (bài ${n.ma})`,[n.quote,n.thought&&"Mình đang nghĩ: "+n.thought].filter(Boolean).join("\n\n")||n.title,n.quote?undefined:n.images[0]))}
+      review={()=>{remember();restore({pos:p,panel:"cards"})}} due={selected?0:denHan(data,day()).length}
+      create={()=>create("•",true,pick)} selected={selected} notes={data.notes} open={openNote} back={()=>restore({pos:p,panel:"notes"})}
       today={day()} hideBook={setCover} patch={patch} remove={()=>{
+        if(id)save(khoa(id),"");
         update(d=>({...d,notes:d.notes.filter(n=>n.id!==id)}));restore({pos:p,panel:"notes"});
       }} error={kind=>{
         if(!selected||selected.errorId)return;
@@ -274,6 +348,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
         const l=other(selected.origin);
         restore({pos:{...p,mode:l,active:l},panel:""});setPairing(selected);setBox(true);
       }}/>;
+    if(panel==="cards")return <Cards notes={data.notes} journal={data.journal} today={day()} save={save} open={n=>openNote(n)}/>;
     if(panel==="mentors")return <Mentors notes={data.notes} journal={data.journal} save={save}
       onNote={noteId=>{const n=data.notes.find(a=>a.id===noteId);if(n)openNote(n)}}
       lesson={()=>{remember();restore({pos:resume("K01"),panel:"lesson"})}}/>;
@@ -311,16 +386,40 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     </div>;
   }
   // Trang lời dặn đứng riêng, không khởi tạo PDF hoặc che phần bài học.
-  if(panel==="mentors")return <div className="st-desk st-advice" role="dialog" aria-modal="true" aria-label="Lời thầy dặn" onKeyDown={e=>e.stopPropagation()}>
+  if(rieng)return <div className="st-desk st-advice" data-mau={mau} role="dialog" aria-modal="true" aria-label={titles[panel]} onKeyDown={e=>e.stopPropagation()}>
     <header className="st-advice-bar">
-      <button type="button" data-action="close" onClick={()=>void leave()}><ArrowLeft size={17}/> Học sách</button>
+      <button type="button" data-action="close" onClick={thoi}><ArrowLeft size={17}/> Quay lại</button>
       <span className="st-status">{failed?<button onClick={()=>void flush()}>Lưu lại · {failed}</button>:status}</span>
     </header>
-    <div className="st-inside" ref={side}><Suspense fallback={<p className="st-waiting">Đang mở lời dặn…</p>}>{renderSide()}</Suspense></div>
+    <div className="st-inside" ref={side}><Suspense fallback={<p className="st-waiting">Đang mở…</p>}>{renderSide()}</Suspense></div>
   </div>;
-  const primaryWidth=panel?Math.min(.60,Math.max(.39,p.split)):p.split;
+  const dual=p.mode==="dual",sideWidth=p.side??.34;
+  const columns=[
+    dual?`minmax(0,${p.split}fr) 9px minmax(0,${1-p.split}fr)`:"minmax(0,1fr)",
+    panel?`9px ${(sideWidth*100).toFixed(2)}%`:"",
+  ].join(" ");
+  const drag=(x:number,kind:"split"|"side")=>{
+    const r=area.current!.getBoundingClientRect();
+    setFrame(f=>{
+      const s=f.pos.side??.34;
+      if(kind==="side")return {...f,pos:{...f.pos,side:Math.min(.55,Math.max(.22,(r.right-x)/r.width))}};
+      const books=r.width*(f.panel?1-s:1);
+      return {...f,pos:{...f.pos,split:Math.min(.7,Math.max(.3,(x-r.left)/books))}};
+    });
+  };
+  const divider=(kind:"split"|"side",column:number)=><div key={kind} className="st-divider" data-kind={kind} role="separator" tabIndex={0}
+    aria-label={kind==="split"?"Độ rộng hai sách":"Độ rộng bảng bên phải"} aria-orientation="vertical" style={{gridColumn:column}}
+    onKeyDown={e=>{
+      if(!["ArrowLeft","ArrowRight"].includes(e.key))return;
+      const by=e.key==="ArrowLeft"?-.025:.025;
+      setFrame(f=>({...f,pos:{...f.pos,...(kind==="split"
+        ?{split:Math.min(.7,Math.max(.3,f.pos.split+by))}
+        :{side:Math.min(.55,Math.max(.22,(f.pos.side??.34)-by))})}}));
+    }}
+    onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
+    onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))drag(e.clientX,kind)}}/>;
   const focus=(l:Lang)=>setFrame(f=>f.pos.active===l?f:{...f,pos:{...f.pos,active:l,ma:atPage(f.pos.book,l,f.pos[l],f.pos.ma)}});
-  return <div className="st-desk" role="dialog" aria-modal="true" aria-label="Đọc song ngữ" onKeyDown={e=>e.stopPropagation()}>
+  return <div className="st-desk" data-mau={mau} role="dialog" aria-modal="true" aria-label="Đọc song ngữ" onKeyDown={e=>e.stopPropagation()}>
     <Toolbar book={book} ma={p.ma} mode={p.mode} active={active} jp={p.jp.page} vi={p.vi.page} total={count(active)} panel={panel}
       zoom={p.zoom} setZoom={zoom=>setFrame(f=>({...f,pos:{...f.pos,zoom}}))}
       sync={p.sync} toggleSync={()=>{
@@ -329,11 +428,11 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
       }}
       align={()=>position(active,p[active],false,true)} setMode={changeMode}
       show={show} chrome={()=>void chrome()} close={()=>void leave()} back={history.length?back:undefined}
-      go={page=>{if(Number.isInteger(page)&&page>=1&&page<=count(active)){if(!pairing)remember();position(active,{page,y:.05},true)}}}
+      go={turn} mau={mau} setMau={doiMau} fullscreen={toanManHinh}
       pinned={!!pinned&&pinned===fields} pin={()=>{const keep=pinned!==fields;save(pinKey,keep?fields:"");say(keep?"Đã ghim trong Mục lục.":"Đã bỏ ghim.")}}
       box={box} toggleBox={()=>{setBox(!box);select(undefined)}} newNote={()=>create("?",true,pick)}
       />
-    <div className="st-body" ref={area} style={{gridTemplateColumns:panel||p.mode==="dual"?(primaryWidth*100)+"% 9px minmax(0,1fr)":"minmax(0,1fr)"}}>
+    <div className="st-body" ref={area} style={{gridTemplateColumns:columns}}>
       {visible.map((l,i)=><div className="st-column" key={l} style={{gridColumn:i?3:1,gridRow:1}}>
         <Suspense fallback={<p className="st-waiting">Đang mở sách…</p>}><Pane key={textFile(book,l)} dir={dir} file={textFile(book,l)} lang={l} target={targets[l]} zoom={p.zoom} notes={notes}
           activeId={id} boxMode={box} hiddenBook={cover} onFocus={()=>focus(l)}
@@ -345,11 +444,9 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
             setFiles(f=>f[key]?.stamp===stamp&&f[key]?.pages===pages?f:{...f,[key]:{size,stamp,pages}});
           }}/></Suspense>
       </div>)}
-      {(panel||p.mode==="dual")&&<div className="st-divider" role="separator" aria-label="Độ rộng sách" tabIndex={0} aria-orientation="vertical"
-        onKeyDown={e=>{if(["ArrowLeft","ArrowRight"].includes(e.key))setFrame({...frame,pos:{...p,split:Math.max(.32,Math.min(.68,p.split+(e.key==="ArrowLeft"?-.025:.025)))}})}}
-        onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
-        onPointerMove={e=>{if(!e.currentTarget.hasPointerCapture(e.pointerId))return;const r=area.current!.getBoundingClientRect();const split=Math.min(.68,Math.max(.32,(e.clientX-r.left)/r.width));setFrame(f=>({...f,pos:{...f.pos,split}}))}}/>}
-      {panel&&<aside className="st-side">
+      {dual&&divider("split",2)}
+      {panel&&divider("side",dual?4:2)}
+      {panel&&<aside className="st-side" style={{gridColumn:dual?5:3}}>
         <header><span>{titles[panel]}</span><button title="Đóng bảng" aria-label="Đóng bảng" onClick={()=>show("")}><X size={17}/></button></header>
         <div className="st-inside" ref={side}><Suspense fallback={<p className="st-waiting">Đang mở…</p>}>{renderSide()}</Suspense></div>
       </aside>}
@@ -365,6 +462,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
       pick?<><span>{pick.lang.toUpperCase()} {pick.spot.page} · {pick.text.slice(0,44)||"Vùng đã chọn"}</span>
         {(["•","?","!","✓"] as const).map((m,i)=><button key={m} data-mark={m} onClick={()=>create(m,false,pick)} title={["Tô vàng","Chưa hiểu","Cần nhớ","Đã hiểu"][i]}>{i===0?"Tô vàng":m}</button>)}
         {pick.text&&<button onClick={()=>{setQuery(pick.text.slice(0,180));restore({pos:p,panel:"review"})}}>Tra từ</button>}
+        {pick.text&&<button data-action="copy" onClick={async()=>{try{await navigator.clipboard.writeText(pick.text);select(undefined);say("Đã chép đoạn chữ.")}catch{say("Chưa chép được.")}}}>Chép</button>}
+        <button data-action="ask-gemini" title="Chép câu hỏi, mở Gemini và tạo sẵn ghi chú để dán lời giải (G)" onClick={()=>void ask(pick)}>Hỏi Gemini</button>
         <button onClick={()=>create("?",true,pick)}>Viết ghi chú</button>
         <button onClick={()=>select(undefined)} title="Bỏ chọn"><X size={16}/></button></>:
       box?<><span>Kéo chuột quanh hình hoặc công thức</span><button onClick={()=>setBox(false)}>Hủy</button></>:

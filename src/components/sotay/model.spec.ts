@@ -3,6 +3,8 @@ import { describe, test } from "node:test";
 import rawAnchors from "./anchors.json";
 import { day, emptyData, labelFor, matchSpot, parseData, type Lang, type Note, type Pair, type Spot } from "./model";
 
+import { cham, congNgay, denHan, khoa, laThe, lichCua } from "./on-ghi-chu";
+
 type Row = [key: string, p: number, y: number, q: number, z: number, verified: boolean];
 type Book = { size: [number, number]; count: [number, number]; pairs: Row[] };
 
@@ -652,5 +654,38 @@ describe("day", () => {
 
   test("ngày sai trả về chuỗi rỗng", () => {
     for (const bad of ["", "hôm qua", "2026-13-01", "2026-02-30"]) assert.equal(day(bad), "", bad);
+  });
+});
+
+describe("lịch ôn ghi chú", () => {
+  const note = (over: Partial<Note> = {}): Note => ({
+    id: "a", ma: "K25", book: "KIKAI", title: "t", quote: "q", thought: "", answer: "", mine: "", source: "", mark: "?", ask: false, star: false,
+    created: "2026-12-25", updated: "2026-12-25", images: [], confidence: "", jp: { page: 1, y: 0 }, vi: { page: 1, y: 0 }, linked: false, origin: "jp", ...over,
+  });
+  test("cộng ngày qua tháng, năm và năm nhuận", () => {
+    assert.equal(congNgay("2026-12-31", 1), "2027-01-01");
+    assert.equal(congNgay("2028-02-28", 1), "2028-02-29");
+  });
+  test("nhớ thì giãn dần, mang máng thì gần lại, quên thì về đầu", () => {
+    let l = { den: "2027-01-01", buoc: 0 };
+    const nghi: string[] = [];
+    for (let i = 0; i < 8; i++) { l = cham(l, "nho", "2027-01-01"); nghi.push(l.den); }
+    assert.deepEqual(nghi.slice(0, 3), ["2027-01-03", "2027-01-06", "2027-01-13"]);
+    assert.equal(l.buoc, 6);
+    assert.ok(nghi.every((d, i) => !i || d >= nghi[i - 1]!));
+    assert.ok(cham(l, "tam", "2027-01-01").den < l.den);
+    assert.deepEqual(cham(l, "quen", "2027-01-01"), { den: "2027-01-02", buoc: 0 });
+  });
+  test("vết tô vàng không thành thẻ, lịch hỏng thì hỏi từ hôm sau", () => {
+    assert.equal(laThe(note({ mark: "•" })), false);
+    assert.equal(laThe(note({ mark: "•", mine: "x" })), true);
+    for (const v of ["", "{", "null", '{"den":"x","buoc":1}', '{"den":"2020-01-01","buoc":99}'])
+      assert.deepEqual(lichCua({ [khoa("a")]: v }, note()), { den: "2026-12-26", buoc: 0 }, v);
+  });
+  test("chỉ lấy thẻ đến hạn, hẹn sớm đứng trước", () => {
+    const notes = [note(), note({ id: "b" }), note({ id: "c" }), note({ id: "d", mark: "•" })];
+    const journal = { [khoa("b")]: '{"den":"2026-12-20","buoc":1}', [khoa("c")]: '{"den":"2027-02-01","buoc":3}' };
+    assert.deepEqual(denHan({ notes, journal }, "2026-12-26").map((n) => n.id), ["b", "a"]);
+    assert.deepEqual(parseData(JSON.stringify({ version: 1, notes, journal, pairs: [] })).journal, journal);
   });
 });

@@ -54,7 +54,9 @@ app.on("browser-window-created",(_,w)=>{
 });
 async function snap(name){
  await wait(320);
- const img=await win.webContents.capturePage(undefined,{stayHidden:true});
+ // Chụp cửa sổ ẩn đôi khi hụt (UnknownVizError) khi máy bận: thử lại vài lần.
+ let img;
+ for(let i=0;!img;i++)try{img=await win.webContents.capturePage(undefined,{stayHidden:true})}catch(e){if(i>=5)throw e;await wait(500)}
  fs.writeFileSync(path.join(out,"khoi-phuc-"+name+".png"),img.resize({width:1150}).toPNG());
 }
 async function run(w){
@@ -134,12 +136,12 @@ async function run(w){
 
  // 2. Switch JP / VI / dual, then turn sync off and on.
  await click(".st-side>header button");
- await action("mode-dual");await ready("jp",256);await ready("vi",253);
+ await ready("jp",256);await ready("vi",253);
  const synced=()=>js(Q("[data-action=sync]")+'.getAttribute("aria-pressed")==="true"');
  if(!await synced())await action("sync");
- await action("mode-jp");await ready("jp",256);
+ await action("settings");await action("mode-jp");await ready("jp",256);
  assert.equal(await js('document.querySelectorAll(".st-pane").length'),1);
- await action("mode-vi");await ready("vi",253);
+ await action("settings");await action("mode-vi");await ready("vi",253);
  assert.equal(await js("!!"+Q('.st-pane[data-lang="jp"]')),false);await foot("JP 256 ↔ VI 253");
  await action("mode-dual");await ready("jp",256);await ready("vi",253);
  await action("sync");assert.equal(await synced(),false);
@@ -179,7 +181,7 @@ async function run(w){
  await home();await open({resume:true,panel:"notes"});
  await until('document.querySelectorAll(".nb-item").length===1');
  await click(".nb-item");await checkNote();
- await click(".st-side>header button");await action("mode-dual");
+ await click(".st-side>header button");
  await ready("jp",256);await ready("vi",253);assert.equal(await synced(),true);await snap("03-mo-lai");
  const last=await saved("reopened notebook",d=>d.notes.length===1);
  assert.deepEqual(last.notes,paired.notes);assert.deepEqual(last.pairs,paired.pairs);

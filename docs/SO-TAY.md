@@ -1,13 +1,24 @@
-# Denken 3-shuu · Sổ tay 1.26.0-rieng.7
+# Denken 3-shuu · Sổ tay 1.27.0-rieng.1
 
 ## Bắt đầu trong một buổi học
 
-1. Vào **Học sách → Máy điện → K25 → Đọc song ngữ**. Nhập 256 rồi Enter ở bản Nhật. Chọn **Đối chiếu**. Biểu tượng mắt xích bật hoặc tắt cuộn đồng bộ. **⋯ → Căn lại hai bản** căn theo sách đang chọn. Bản Việt sẽ chuyển từ trang 252 sang 253 khi cuộn từ cường độ sáng xuống công thức độ rọi (6·7).
+1. Vào **Học sách → Máy điện → K25 → Đọc song ngữ**. Hai sách mở cạnh nhau ngay. Nhập 256 rồi Enter ở bản Nhật. Muốn đọc một bản cho rộng thì chọn **⋯ → Phóng rộng bản Nhật / Việt**, bấm **Song ngữ** để về hai bản. Biểu tượng mắt xích bật hoặc tắt cuộn đồng bộ. **⋯ → Căn lại hai bản** căn theo sách đang chọn. Bản Việt sẽ chuyển từ trang 252 sang 253 khi cuộn từ cường độ sáng xuống công thức độ rọi (6·7).
 2. Kéo chọn chữ hoặc bấm biểu tượng **Khoanh vùng** để lấy hình hay công thức. Bấm **?** để lưu nhanh, **!** để đánh dấu quan trọng hoặc **Viết ghi chú** để nhập ngay. Có thể mở ghi chú từ cả hai sách. Dấu ở mốc gần nhất cần người học xác nhận. Dùng **Ghép đúng đoạn** rồi khoanh phần tương ứng để chỉnh.
 3. **⋯ → Mở hai PDF bằng Chrome** yêu cầu Chrome mở hai sách ở cặp trang hiển thị. Nếu cần, hỏi Gemini trong Chrome và tự dán phần muốn giữ. Trình soạn giữ văn bản gốc, cho xem công thức LaTeX và nhận ảnh dán. Khi việc sao chép làm mất ký hiệu, hãy dùng ảnh gốc để kiểm tra.
-4. Bấm **Sổ tay**, mở **Hôm qua** hoặc **Buổi trước**. Chọn ghi chú để trở về vùng đã lưu, bấm **Thử giải thích** nếu muốn tự nhớ lại. Đóng bảng để đọc tiếp hai sách tại nơi vừa tra. Mũi tên **←** ở đầu thanh công cụ đưa bạn về vị trí trước đó.
+4. Bấm **Sổ tay**, mở **Hôm qua** hoặc **Buổi trước**. Chọn ghi chú để trở về vùng đã lưu, bấm **Thử giải thích** nếu muốn tự nhớ lại. Sổ tay là cột thứ ba, hai sách vẫn ở nguyên. Kéo hai vạch chia để đổi độ rộng từng cột. Mũi tên **←** ở đầu thanh công cụ đưa bạn về vị trí trước đó.
 5. **Học sách → K01 → Ngoài đời và vì sao** có ảnh thật, sơ đồ chọn bộ phận, ba mức giải thích, dự đoán và so sánh hai tải, ba ý tự kiểm tra, Ví dụ 3 trang 37 và đề cũ. **Ôn nhanh · Tra từ** mở từ bảng dưới cùng. Lưu thẻ máy biến áp tùy ý.
-6. Ở **Học sách → Lời thầy dặn**, bạn gặp Tú, Suzuki, Tanaka, Mori và Yamamoto. Chọn một người và đọc 12 lời của họ. Lưu lời thích, ghi cách mình đã thử, viết lại cho người sau. Lời của giáo viên thật có mục riêng. Mở trang này không tải sách. Khi đang đọc, nhân vật và lời dặn đều được ẩn.
+6. **Viết công thức:** bấm **Ghi chú** trên thanh đọc (hoặc **Sổ tay → Ghi chú mới**), rồi **Chèn công thức**. Gõ hay dán LaTeX, xem kết quả ngay, chèn thành dòng riêng hoặc vào giữa câu. Dán câu trả lời Gemini có `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, hoặc cả dòng LaTeX quên dấu `$`, đều tự hiện thành công thức.
+7. Ở mục **Lời senpai dặn** trên thanh bên trái, ngay dưới Học sách, bạn gặp Tú, Suzuki, Tanaka, Mori và Yamamoto. Chọn một người và đọc 12 lời của họ. Lưu lời thích, ghi cách mình đã thử, viết lại cho người sau. Lời của giáo viên thật có mục riêng. Mở trang này không tải sách. Khi đang đọc, nhân vật và lời dặn đều được ẩn.
+
+## Tiện ích và phím tắt
+
+- **Tìm nhanh** (`Ctrl+K` ở bất kỳ màn nào, hoặc nút **Tìm** trên đầu): gõ mã bài `K25`, số công thức `6·7` (gõ `6.7` hay `6-7` cũng được), môn kèm trang `kikai 256` / `kikai vi 253`, tên bài hoặc chữ trong ghi chú. Mũi tên để chọn, Enter để mở.
+- **Ôn thẻ ghi chú:** ghi chú có dấu ? hoặc !, có sao, hoặc có lời giải sẽ thành thẻ và được hỏi lại từ hôm sau. Tự nhớ, bấm `Space` để xem, chấm bằng `1` Quên, `2` Nhớ mang máng, `3` Nhớ rõ. Nhớ rõ thì giãn dần 2, 5, 12, 25, 50, 90 ngày; quên thì hỏi lại cuối lượt và ngày mai. Mở từ màn Hôm nay (khi có thẻ đến hạn) hoặc **Sổ tay → Ôn thẻ**.
+- **Xuất PDF:** trong **Sổ tay**, lọc phần cần rồi bấm **Xuất PDF** để in hoặc gửi thầy. Có đủ công thức và ảnh.
+- **Hỏi Gemini** (bôi đen hoặc khoanh vùng rồi bấm, phím `G`): chép câu hỏi soạn sẵn, tạo ghi chú, mở Gemini trong trình duyệt. Tự dán bằng Ctrl+V. App không tự gửi gì. Với vùng khoanh thì chép hình. Quay về bấm **Dán lời giải**.
+- **Đọc tiếp** ở màn Hôm nay mở lại đúng cặp trang vừa đọc.
+- `←` `→` lật trang · `N` ghi chú mới · `S` sổ tay · `K` khoanh vùng · `D` nền tối · Ctrl + lăn chuột hoặc Ctrl `+` `-` `0` để phóng · Ctrl+F tìm chữ · F11 toàn màn hình · Esc đóng. Đang gõ chữ thì phím tắt không chạy.
+- **⋯** có nền sáng, giấy ấm, tối và phóng rộng một bản.
 
 ## Giữ dữ liệu
 
@@ -18,6 +29,7 @@
 
 ## Tài liệu kỹ thuật
 
+- **Vẽ trang:** `electron/trang-nhanh.ts` cho `DenkenReader.exe` (PDFium) vẽ ở tiến trình riêng, tối đa hai tiến trình mỗi sách. `Pane.tsx` nhận ảnh thô, vẽ sẵn trang kề. Lớp chữ và tìm kiếm cũng lấy chữ kèm toạ độ từ PDFium, dựng khi đã ngừng cuộn. PDF.js mất vài giây mới mở xong một cuốn nên chỉ dùng thay khi PDFium không chạy được. Đo lại bằng `scripts/do-cuon-so-tay.cjs`.
 - Xem `src/components/sotay`, `electron/so-tay.ts` và `scripts/moc-song-ngu.py`. Trình tạo mốc dùng pypdfium2, chỉ cần chạy lại khi đổi sách.
 - Chạy `npm run build` để kiểm tra và dựng. Kiểm tra cửa sổ trên dữ liệu tạm bằng `scripts/kiem-thu-so-tay.cjs` và `scripts/kiem-thu-cua-so.cjs` với biến `DENKEN_TEST_OUT` là thư mục thử tuyệt đối riêng và tham số `--user-data-dir` tách biệt. Có thể đặt `DENKEN_TEST_APP` tới `resources/app.asar` đã đóng gói.
 - Hai ảnh K01 dùng nguyên bản của DMGualtieri (CC0) và Z22 (CC BY-SA 3.0). Xem đường dẫn và thông tin cấp phép tại [SOURCES.txt](../public/so-tay/SOURCES.txt).
@@ -28,6 +40,7 @@ Sau khi dựng, chạy từng tệp bằng Electron với hồ sơ tạm riêng.
 
 - **kiem-thu-khoi-dong.cjs** đo lần mở đầu, ba lần tải lại và một lần lỗi đọc dữ liệu. Kiểm tra khả năng thoát khỏi Sổ tay khi tệp hỏng.
 - **kiem-thu-so-tay.cjs** kiểm tra cuộn hai chiều, ảnh vùng, công thức, bảng, khối mã, thẻ K01, các vai nghề nghiệp và nhật ký. Bản xuất nằm tại notebook.json trong thư mục thử.
+- **kiem-thu-tim-on.cjs** kiểm tra tìm nhanh, lịch ôn thẻ và xuất PDF.
 - **kiem-thu-khoi-phuc.cjs** nhập bản xuất trên vào hồ sơ khác. Đặt DENKEN_TEST_IMPORT tới đường dẫn đầy đủ của notebook.json. Xem result-khoi-phuc.txt.
 - **kiem-thu-lien-ket.cjs** kiểm tra R06, ranh giới K01/K02 và Sổ lỗi. Việc thiếu sách được giả lập trong hồ sơ thử.
 - **kiem-thu-chrome.cjs** kiểm tra hai URL sách trong một Chrome riêng với hồ sơ tạm. Không đăng nhập hay gửi tin nhắn.

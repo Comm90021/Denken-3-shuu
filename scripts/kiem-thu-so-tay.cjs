@@ -1,5 +1,8 @@
 // Electron integration check. Always use a new temporary user profile.
-const {app,BrowserWindow,dialog}=require("electron");
+const {app,dialog,ipcMain}=require("electron");
+// Không mở trình duyệt thật khi thử nút Hỏi Gemini.
+const opened=[],handle0=ipcMain.handle.bind(ipcMain);
+ipcMain.handle=(c,f)=>handle0(c,c==="shell:open-external"?async(_e,url)=>{opened.push(url);return {ok:true}}:f);
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const {setTimeout:wait}=require("node:timers/promises");
 const out=process.env.DENKEN_TEST_OUT;
@@ -28,7 +31,9 @@ app.on("browser-window-created",(_,w)=>{
 });
 async function snap(name){
  await wait(320);
- const img=await win.webContents.capturePage(undefined,{stayHidden:true});
+ // Chụp cửa sổ ẩn đôi khi hụt (UnknownVizError) khi máy bận: thử lại vài lần.
+ let img;
+ for(let i=0;!img;i++)try{img=await win.webContents.capturePage(undefined,{stayHidden:true})}catch(e){if(i>=5)throw e;await wait(500)}
  fs.writeFileSync(path.join(out,name+".png"),img.resize({width:1150}).toPNG());
 }
 async function run(w){
@@ -68,7 +73,8 @@ async function run(w){
  await js('window.dispatchEvent(new CustomEvent("denken:di-toi",{detail:{tab:"hocSach"}}))');
  await click('.hs-tab[data-mon="kikai"]');await click('button[title^="K25 "]');
  await until('document.querySelector(".hs-ct-ma")?.textContent==="K25"');
- const firstBook=Date.now();await click(".st-read");log("opened K25",await ready("jp",250));log("First JP text ms",Date.now()-firstBook);await snap("01-JP");
+ const firstBook=Date.now();assert.equal(await js('[...document.querySelectorAll(".hs-ct button")].filter(b=>/Mở sách|Đọc tiếp/.test(b.textContent)).length'),0);
+ await click(".st-read");log("opened K25",await ready("jp",250));log("First JP text ms",Date.now()-firstBook);await snap("01-JP");
  assert(!await js('!!document.querySelector(".st-desk [data-action=mentors]")'));
  await action("settings");await snap("15-menu");
  await js('document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
@@ -76,7 +82,7 @@ async function run(w){
  await set("[data-action=page-input]","256");
  await js('document.querySelector("[data-action=page-input]").dispatchEvent(new KeyboardEvent("keydown",{bubbles:true,key:"Enter"}))');
  await ready("jp",256);
- const both=Date.now();await action("mode-dual");await ready("vi",252);log("Show other book ms",Date.now()-both);
+ await ready("vi",252);assert(!await js('!!document.querySelector("[data-action=mode-dual]")'));
  await scroll("jp",256,.371);await until('document.querySelector(".st-foot b")?.innerText.includes("VI 252")');
  await snap("02-JP256-VI252");
  await js('window.__watch=new MutationObserver(()=>{if(document.querySelector(".st-foot b").innerText.includes("VI 253")){window.__syncMs=performance.now()-window.__scrollStart;window.__watch.disconnect()}});window.__watch.observe(document.querySelector(".st-foot b"),{childList:true,subtree:true,characterData:true})');
@@ -84,6 +90,13 @@ async function run(w){
  log("Scroll sync label ms",await js("window.__syncMs"));log("sync",await ready("vi",253));await snap("03-JP256-VI253");
  await scroll("vi",253,.681);await until('document.querySelector(".st-foot b")?.innerText.includes("JP 257")');
  await scroll("vi",253,.323);await until('document.querySelector(".st-foot b")?.innerText.includes("JP 256")');
+ // Bôi đen một dòng rồi chép: đúng chữ trong sách, một dòng ra một dòng.
+ await js('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async t=>{window.__clip=t},readText:async()=>window.__clip||""}});0');
+ await js('(()=>{const s=[...document.querySelectorAll(".st-pane[data-lang=vi] [data-page=\\"253\\"] .textLayer span")].find(e=>e.textContent.startsWith("Độ rọi")&&e.textContent.length>30);s.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}));const r=document.createRange();r.selectNodeContents(s);getSelection().removeAllRanges();getSelection().addRange(r);window.dispatchEvent(new MouseEvent("mouseup",{bubbles:true}))})()');
+ await action("copy");const chep=await js("window.__clip");log("copy",chep);assert(chep.startsWith("Độ rọi")&&!chep.includes("\n"));
+ // Tìm chữ trong sách.
+ await click(".st-pane[data-lang=vi] .st-find-open");await set(".st-find input","quang thông");await until('/^\\d+\\/\\d+/.test(document.querySelector(".st-find-status").innerText)');
+ await click('.st-find button[aria-label="Đóng tìm chữ"]');await scroll("vi",253,.323);
  const winSize=w.getSize();
  w.setSize(1000,740);await wait(600);
  const fits='[...document.querySelectorAll(".st-scroll")].length===2 && [...document.querySelectorAll(".st-scroll")].every(s=>s.querySelector(".st-page")?.offsetWidth<=s.clientWidth+1)';
@@ -107,12 +120,46 @@ async function run(w){
  const n=(await getData()).notes[0];
  log("note",n?.mark,n?.origin,n?.linked,JSON.stringify(n?.jp),JSON.stringify(n?.vi),n?.images?.length);
  assert.equal(n.origin,"vi");assert.equal(n.jp.page,256);assert.equal(n.vi.page,253);assert(n.linked);assert.equal(n.images.length,1);
- await click('.st-pane[data-lang="jp"] .st-marker');await until('!!document.querySelector(".st-pane[data-lang=jp]") && !document.querySelector(".st-pane[data-lang=vi]")');
+ await click('.st-pane[data-lang="jp"] .st-marker');
+ // Ba cột: hai sách và sổ tay cùng hiện, đúng thứ tự, không cột nào bị bóp mất.
+ const ba=await js('[".st-pane[data-lang=jp]",".st-pane[data-lang=vi]",".st-side"].map(s=>{const r=document.querySelector(s)?.getBoundingClientRect();return r?[Math.round(r.left),Math.round(r.right)]:null})');
+ log("three columns",JSON.stringify(ba));assert(ba.every(Boolean));assert(ba[0][1]<=ba[1][0]&&ba[1][1]<=ba[2][0]);assert(ba.every(([a,b])=>b-a>250));
+ await ready("jp",256);await ready("vi",253);
  await set(".nb-title","Diện tích tăng gấp đôi thì sao?");
  const answer="**Độ rọi**\n\n$$E=\\frac{F}{S}$$\n\n- 1.200 lm / 4 m² = 300 lx\n- 1.200 lm / 8 m² = 150 lx\n\n$S_2 = 2^1 S_1$\n\n| S | E |\n|---|---|\n| 4 | 300 |\n| 8 | 150 |\n\n```js\nconst x = \"$a$\";\n```";
  await set(".nb-input-answer",answer);await until('document.querySelector(".st-status")?.innerText==="Đã lưu"');await snap("04-note");
  assert.equal((await getData()).notes[0].answer,answer);
+ // Ô công thức: chọn mẫu, xem trước, chèn vào giữa câu; dán LaTeX trần cũng hiện.
+ await action("formula-mine");await set(".nb-formula-input","\\frac{V_1}{V_2");await until('document.querySelector(".nb-formula-view")?.innerText.includes("Chưa xong")');
+ assert(await js('document.querySelector(".nb-formula-actions .nb-primary").disabled'));
+ await set(".nb-formula-input","$\\frac{V_1}{V_2}=\\frac{N_1}{N_2}$");await until('!!document.querySelector(".nb-formula-view .katex")');
+ await js('document.querySelector(".nb-formula").scrollIntoView({block:"center"})');await snap("17-cong-thuc");
+ await click(".nb-formula-actions .nb-secondary");await until('!!document.querySelector(".nb-mine .nb-preview .katex")&&!document.querySelector(".nb-formula")');
+ await until('document.querySelector(".st-status")?.innerText==="Đã lưu"');await wait(400);
+ assert.equal((await getData()).notes[0].mine,"$\\frac{V_1}{V_2}=\\frac{N_1}{N_2}$");
+ await set(".nb-mine textarea","P=\\sqrt{3}VI\\cos\\theta");await until('document.querySelector(".nb-mine .nb-preview annotation")?.textContent.startsWith("P=")');
+ // Tiện ích: dán lời giải nối vào sau, hỏi Gemini chỉ chép và mở trang, nền tối, phím tắt.
+ // Clipboard giả trong trang, không đụng tới thứ người dùng đang chép.
+ await js('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async t=>{window.__clip=t},readText:async()=>window.__clip||""}});0');
+ await js("window.__clip="+JSON.stringify("Thêm: $I=\\frac{V}{R}$"));
+ await action("paste-answer");await until('document.querySelector(".nb-input-answer")?.value.endsWith("{R}$")');
+ assert(await js('document.querySelector(".nb-input-answer").value.startsWith("**Độ rọi**")'));
+ await set(".nb-input-quote","照度 E");await action("note-gemini");await until('document.querySelector(".st-pop")?.innerText.includes("Đã chép")');
+ const cau=await js("window.__clip");
+ assert.deepEqual(opened,["https://gemini.google.com/app"]);assert(cau.includes("照度 E")&&cau.includes("KIKAI VI trang 253"));
+ await set(".nb-input-answer",answer);await set(".nb-input-quote","");
+ const key=k=>js('(()=>{const e=document.querySelector(".st-pane[data-lang=vi] .st-scroll");e.focus();e.dispatchEvent(new KeyboardEvent("keydown",{key:'+JSON.stringify(k)+',bubbles:true,cancelable:true}))})()');
+ await key("d");await until('document.querySelector(".st-desk").dataset.mau==="toi"');await snap("18-nen-toi");
+ await key("d");await until('document.querySelector(".st-desk").dataset.mau==="sang"');
+ await js('document.querySelector(".st-pane .st-scroll").dispatchEvent(new WheelEvent("wheel",{ctrlKey:true,deltaY:-100,bubbles:true,cancelable:true}))');
+ await until('document.querySelector("[data-action=zoom-reset]").innerText==="110%"');await action("zoom-reset");
+ // Phím tắt không được cướp chữ đang gõ.
+ await js('(()=>{const e=document.querySelector(".nb-title");e.focus();e.dispatchEvent(new KeyboardEvent("keydown",{key:"n",bubbles:true,cancelable:true}))})()');
+ await wait(600);assert.equal((await getData()).notes.length,1);
+ log("Gemini, paste, dark, zoom, keys OK");
  const reshow=Date.now();await click(".st-side>header button");await ready("vi",253);log("Resume other PDF ms",Date.now()-reshow);await action("zoom-in");await wait(610);await action("sync");await close();
+ await js('window.dispatchEvent(new CustomEvent("denken:di-toi",{detail:{tab:"dashboard"}}))');
+ await until('document.querySelector("[data-action=doc-tiep]")?.innerText.includes("K25")');await snap("19-hom-nay");
  log("Saved before reload");
  const state=JSON.parse(fs.readFileSync(path.join(profile,"so-tay.json"),"utf8"));
  assert.equal(state.notes.length,1);
@@ -161,11 +208,11 @@ async function run(w){
  await js('[...document.querySelectorAll(".stu-root details")].forEach(el=>el.open=true)');
  await set(".stu-search input","変圧器");await until('document.querySelector(".stu-terms")?.textContent.includes("biến áp")');
  await set(".stu-root textarea","Tự giải thích hệ số quy đổi.");await clickLike(".stu-root button","Chốt buổi");await until('document.querySelector(".st-status")?.innerText==="Đã lưu"');await wait(480);
- assert(!await js('document.querySelector(".st-desk").innerText.includes("Lời thầy dặn")'));
+ assert(!await js('document.querySelector(".st-desk").innerText.includes("Lời senpai dặn")'));
  await close();
  await js('window.dispatchEvent(new CustomEvent("denken:di-toi",{detail:{tab:"hocSach"}}))');
- await until('!!document.querySelector(".hs-gap .st-mentors")');await snap("14-hoc-sach");
- const tAdvice=Date.now();await click(".hs-gap .st-mentors");await until('document.querySelectorAll(".mentor-portrait").length>=5');
+ await until('!!document.querySelector(".sidebar .st-mentors")');await snap("14-hoc-sach");
+ const tAdvice=Date.now();await click(".sidebar .st-mentors");await until('document.querySelectorAll(".mentor-portrait").length>=5');
  log("Open advice ms",Date.now()-tAdvice);
  assert(!await js('!!document.querySelector(".st-pane,.stt-root")'));
  assert.equal(await js('document.querySelectorAll(".mentor-job").length'),5);

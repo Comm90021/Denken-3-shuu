@@ -4,8 +4,8 @@ import {createPortal} from "react-dom";
 import {platform} from "../../platform";
 import type {Store} from "../../state/useStore";
 const Reader=lazy(()=>import("./Reader"));
-export type Panel="notes"|"mentors"|"lesson"|"toc"|"backup"|"review"|"";
-export type Start={ma?:string;lang?:"jp"|"vi";page?:number;book?:string;panel?:Panel;errorId?:string;dual?:boolean;resume?:boolean};
+export type Panel="notes"|"mentors"|"lesson"|"toc"|"backup"|"review"|"cards"|"";
+export type Start={ma?:string;lang?:"jp"|"vi";page?:number;book?:string;panel?:Panel;errorId?:string;noteId?:string;y?:number;dual?:boolean;resume?:boolean};
 export function openDesk(start:Start={}){
   window.dispatchEvent(new CustomEvent("denken:so-tay",{detail:start}));
 }
@@ -15,7 +15,10 @@ export function DeskHost({store}:{store:Store}){
     function open(e:Event){
       const next:Start=(e as CustomEvent).detail||{};
       // Nạp song song mã vẽ trang và khung đọc. Trang lời dặn không cần PDF.
-      if(next.panel!=="mentors")void import("./Pane").catch(()=>{});
+      if(next.panel!=="mentors"&&next.panel!=="cards")void import("./Pane").catch(()=>{});
+      // Ô nhập của màn bên dưới không được giữ con trỏ, nếu không phím tắt sẽ gõ vào đó.
+      const giu=document.activeElement;
+      if(giu instanceof HTMLElement&&!giu.closest(".st-desk"))giu.blur();
       setStart(next);
     }
     window.addEventListener("denken:so-tay",open);

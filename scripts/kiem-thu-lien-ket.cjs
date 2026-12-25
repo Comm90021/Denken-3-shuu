@@ -28,7 +28,9 @@ app.on("browser-window-created",(_,w)=>{
 });
 async function snap(name){
  await wait(320);
- const img=await win.webContents.capturePage(undefined,{stayHidden:true});
+ // Chụp cửa sổ ẩn đôi khi hụt (UnknownVizError) khi máy bận: thử lại vài lần.
+ let img;
+ for(let i=0;!img;i++)try{img=await win.webContents.capturePage(undefined,{stayHidden:true})}catch(e){if(i>=5)throw e;await wait(500)}
  fs.writeFileSync(path.join(out,name+".png"),img.resize({width:1150}).toPNG());
 }
 async function run(w){
@@ -72,7 +74,7 @@ async function run(w){
  await until('document.querySelector(".st-foot b")?.textContent.includes("R06")');await snap("01-R06");
  await action("back");await ready("jp",29);await why();
  await link("(1.5)");await ready("jp",32);
- await action("settings");await action("new-note");await set(".nb-title","Tại sao phải bình phương tỉ số vòng dây?");
+ await action("new-note");await set(".nb-title","Tại sao phải bình phương tỉ số vòng dây?");
  await click(".nb-more summary");
  await until('!!document.querySelector(".nb-more[open] .nb-error-row select")');
  await js('(()=>{const e=document.querySelector(".nb-error-row select");e.value="cong-thuc";e.dispatchEvent(new Event("change",{bubbles:true}))})()');

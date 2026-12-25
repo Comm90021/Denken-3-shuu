@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlignVerticalJustifyCenter, Archive, ArrowLeft, BookMarked, BookOpen, Check, ChevronDown, ChevronLeft,
-  ChevronRight, Ellipsis, ExternalLink, Link2, Minus, Pin, Plus, Scan, StickyNote, X, type LucideIcon,
+  ChevronRight, Columns2, Ellipsis, Expand, Maximize2, Moon, Sun, ExternalLink, Link2, Minus, Pin, Plus, Scan, Search, StickyNote, X, type LucideIcon,
 } from 'lucide-react';
 import './toolbar.css';
+import { MAU, type Mau } from './tien-ich';
+import { moTimNhanh } from '../TimNhanh';
 
 type Mode = 'jp' | 'vi' | 'dual';
 type Lang = 'jp' | 'vi';
@@ -34,17 +36,14 @@ type Props = {
   box: boolean;
   toggleBox: () => void;
   newNote: () => void;
+  mau: Mau;
+  setMau: (m: Mau) => void;
+  fullscreen: () => void;
 };
 
 const ZOOM_MIN = 60;
 const ZOOM_MAX = 220;
 const ZOOM_STEP = 10;
-
-const MODES: readonly { id: Mode; label: string; title: string }[] = [
-  { id: 'jp', label: 'JP', title: 'Chỉ xem bản tiếng Nhật' },
-  { id: 'vi', label: 'VI', title: 'Chỉ xem bản tiếng Việt' },
-  { id: 'dual', label: 'Đối chiếu', title: 'Xem hai bản cạnh nhau' },
-];
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
@@ -103,7 +102,7 @@ function PageNav({ lang, page, total, go, showLang }: PageNavProps) {
   return (
     <div className="stt-group" role="group" aria-label={`Chuyển trang ${name}`}>
       <IconBtn
-        action="page-prev" icon={ChevronLeft} label="Trang trước" title={`Trang trước (${name})`}
+        action="page-prev" icon={ChevronLeft} label="Trang trước" title={`Trang trước, ${name} (←)`}
         disabled={empty || page <= 1} onClick={() => go(page - 1)}
       />
       {showLang && <span className="stt-lang" title={`Đang điều khiển ${name}`}>{lang.toUpperCase()}</span>}
@@ -124,7 +123,7 @@ function PageNav({ lang, page, total, go, showLang }: PageNavProps) {
       />
       <span className="stt-total">/ {empty ? '–' : total}</span>
       <IconBtn
-        action="page-next" icon={ChevronRight} label="Trang sau" title={`Trang sau (${name})`}
+        action="page-next" icon={ChevronRight} label="Trang sau" title={`Trang sau, ${name} (→)`}
         disabled={empty || page >= total} onClick={() => go(page + 1)}
       />
     </div>
@@ -138,6 +137,8 @@ type MenuItem = {
   run: () => void;
   /** Có giá trị khi mục là loại bật / tắt. */
   checked?: boolean;
+  /** Phím tắt. */
+  hint?: string;
 };
 
 function OptionsMenu({ groups }: { groups: readonly (readonly MenuItem[])[] }) {
@@ -221,7 +222,7 @@ function OptionsMenu({ groups }: { groups: readonly (readonly MenuItem[])[] }) {
         >
           {groups.map((items, i) => (
             <div className="stt-menu-group" role="group" key={i}>
-              {items.map(({ action, icon: Icon, label, run, checked }) => (
+              {items.map(({ action, icon: Icon, label, run, checked, hint }) => (
                 <button
                   key={action}
                   type="button"
@@ -239,6 +240,7 @@ function OptionsMenu({ groups }: { groups: readonly (readonly MenuItem[])[] }) {
                 >
                   <Icon size={16} strokeWidth={1.8} aria-hidden="true" />
                   <span className="stt-menu-name">{label}</span>
+                  {hint && <kbd className="stt-hint">{hint}</kbd>}
                   {checked && <Check size={15} strokeWidth={2} aria-hidden="true" />}
                 </button>
               ))}
@@ -257,12 +259,23 @@ export default function Toolbar(p: Props) {
   const dual = p.mode === 'dual';
 
   const pageItems: MenuItem[] = [
-    { action: 'new-note', icon: StickyNote, label: 'Tạo ghi chú cho trang này', run: p.newNote },
+    { action: 'tim-nhanh', icon: Search, label: 'Tìm bài, công thức, ghi chú', run: moTimNhanh, hint: 'Ctrl K' },
     { action: 'pin', icon: Pin, label: 'Ghim trang này', run: p.pin, checked: p.pinned },
   ];
   if (dual) {
     pageItems.push({ action: 'align', icon: AlignVerticalJustifyCenter, label: 'Căn lại hai bản', run: p.align });
   }
+
+  // Đọc một bản cho rộng là việc thỉnh thoảng mới cần, nên không chiếm chỗ trên thanh.
+  const viewItems: MenuItem[] = ([['jp', 'Phóng rộng bản Nhật'], ['vi', 'Phóng rộng bản Việt']] as const).map(([id, label]) => ({
+    action: `mode-${id}`, icon: Maximize2, label, run: () => p.setMode(p.mode === id ? 'dual' : id), checked: p.mode === id,
+  }));
+
+  viewItems.push({ action: 'fullscreen', icon: Expand, label: 'Toàn màn hình', run: p.fullscreen, hint: 'F11' });
+  const lightItems: MenuItem[] = MAU.map(({ id, ten }) => ({
+    action: `mau-${id}`, icon: id === 'toi' ? Moon : Sun, label: ten, run: () => p.setMau(id), checked: p.mau === id,
+    hint: id === 'toi' ? 'D' : undefined,
+  }));
 
   const otherItems: MenuItem[] = [
     { action: 'open-chrome', icon: ExternalLink, label: 'Mở hai PDF bằng Chrome', run: p.chrome },
@@ -302,21 +315,15 @@ export default function Toolbar(p: Props) {
         <div className="stt-mid">
           <PageNav key={p.active} lang={p.active} page={page} total={p.total} go={p.go} showLang={dual} />
 
-          <div className="stt-seg" role="group" aria-label="Bản đang xem">
-            {MODES.map((m) => (
-              <button
-                key={m.id}
-                type="button"
-                className="stt-seg-btn"
-                data-action={`mode-${m.id}`}
-                title={m.title}
-                aria-pressed={p.mode === m.id}
-                onClick={() => p.setMode(m.id)}
-              >
-                {m.label}
-              </button>
-            ))}
-          </div>
+          {!dual && (
+            <button
+              type="button" className="stt-btn stt-notes" data-action="mode-dual"
+              title="Xem lại hai bản cạnh nhau" onClick={() => p.setMode('dual')}
+            >
+              <Columns2 size={16} strokeWidth={1.8} aria-hidden="true" />
+              <span className="stt-label">Song ngữ</span>
+            </button>
+          )}
 
           <span className="stt-sep" aria-hidden="true" />
 
@@ -336,12 +343,12 @@ export default function Toolbar(p: Props) {
               {zoom}%
             </button>
             <IconBtn
-              action="zoom-in" icon={Plus} label="Phóng to"
+              action="zoom-in" icon={Plus} label="Phóng to" title="Phóng to (Ctrl + lăn chuột)"
               disabled={zoom >= ZOOM_MAX} onClick={() => zoomBy(ZOOM_STEP)}
             />
             <IconBtn
               action="box" icon={Scan} label="Khoanh vùng"
-              title={p.box ? 'Thôi khoanh vùng' : 'Khoanh một vùng trên trang'}
+              title={p.box ? 'Thôi khoanh vùng (K)' : 'Khoanh một vùng trên trang (K)'}
               pressed={p.box} onClick={p.toggleBox}
             />
             {dual && (
@@ -356,10 +363,17 @@ export default function Toolbar(p: Props) {
 
         <div className="stt-end">
           <button
+            type="button" className="stt-btn stt-notes" data-action="new-note"
+            title="Viết ghi chú cho trang này, có công thức LaTeX (N)" aria-label="Viết ghi chú" onClick={p.newNote}
+          >
+            <StickyNote size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span className="stt-label">Ghi chú</span>
+          </button>
+          <button
             type="button"
             className="stt-btn stt-notes"
             data-action="notes"
-            title="Sổ tay ghi chú"
+            title="Sổ tay ghi chú (S)"
             aria-label="Sổ tay"
             aria-pressed={p.panel === 'notes'}
             onClick={() => p.show('notes')}
@@ -367,7 +381,7 @@ export default function Toolbar(p: Props) {
             <BookMarked size={16} strokeWidth={1.8} aria-hidden="true" />
             <span className="stt-label">Sổ tay</span>
           </button>
-          <OptionsMenu groups={[pageItems, otherItems]} />
+          <OptionsMenu groups={[pageItems, viewItems, lightItems, otherItems]} />
           <IconBtn action="close" icon={X} label="Đóng" title="Đóng trình đọc" onClick={p.close} />
         </div>
       </div>

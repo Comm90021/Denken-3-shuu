@@ -4,7 +4,7 @@ import type {Start} from "./Host";
 import {labelFor,matchSpot,type Lang,type NotebookData,type Pair,type Spot} from "./model";
 
 type Atlas={size:number[];count:number[];pairs:[string,number,number,number,number,boolean][]};
-export type Position={book:string;ma:string;active:Lang;mode:Lang|"dual";jp:Spot;vi:Spot;zoom:number;sync:boolean;split:number};
+export type Position={book:string;ma:string;active:Lang;mode:Lang|"dual";jp:Spot;vi:Spot;zoom:number;sync:boolean;split:number;/** Phần bề ngang của bảng bên phải. */side?:number};
 export const other=(s:Lang):Lang=>s==="jp"?"vi":"jp";
 export const textFile=(book:string,s:Lang)=>book+"_"+s.toUpperCase()+".pdf";
 export const atlas=(book:string)=>(anchors as unknown as Record<string,Atlas>)[book];
@@ -35,21 +35,21 @@ export function startAt(start:Start,data:NotebookData):Position{
     if(old)try{
       const p=JSON.parse(old) as Position;
       if(atlas(p.book)&&["jp","vi"].includes(p.active)&&["dual","jp","vi"].includes(p.mode)&&typeof p.ma==="string"&&
-        p.zoom>=60&&p.zoom<=220&&p.split>=.25&&p.split<=.75&&[p.jp,p.vi].every(a=>Number.isInteger(a.page)&&a.page>=1&&a.page<=10000&&a.y>=0&&a.y<=1))
-        return p;
+        p.zoom>=60&&p.zoom<=220&&p.split>=.25&&p.split<=.75&&(p.side===undefined||p.side>=.2&&p.side<=.6)&&[p.jp,p.vi].every(a=>Number.isInteger(a.page)&&a.page>=1&&a.page<=10000&&a.y>=0&&a.y<=1))
+        return start.dual?{...p,mode:"dual"}:p;
     }catch{/* A broken bookmark must never lock the notebook. */}
   }
   const b=timBuoi(start.ma||"K01")||timBuoi("K01")!;
   const book=start.book||monSach.get(b.mon)!.ma;
   const active=start.lang||"jp";
   const page=start.page||(active==="jp"?b.trangJp[0]:b.trangVi?.[0])||1;
-  const y=book==="KIKAI"&&page===37?(b.ma==="K02"?(active==="jp"?.871:.836):(active==="jp"?.294:.276)):.05;
+  const y=start.y??(book==="KIKAI"&&page===37?(b.ma==="K02"?(active==="jp"?.871:.836):(active==="jp"?.294:.276)):.05);
   let jp:Spot={page:b.trangJp[0],y:.05},vi:Spot={page:b.trangVi?.[0]||1,y:.05};
   if(start.page||page===37&&book==="KIKAI"){
     const pt={page,y};
     const peer=matchSpot(active,pt,mappings(book,data.pairs,true),atlas(book)?.count[active==="jp"?1:0]||10000).spot;
     jp=active==="jp"?pt:peer;vi=active==="vi"?pt:peer;
   }
-  return {book,ma:start.ma||atPage(book,active,{page,y},b.ma),active,mode:start.dual?"dual":active,jp,vi,zoom:100,sync:true,split:.5};
+  return {book,ma:start.ma||atPage(book,active,{page,y},b.ma),active,mode:"dual",jp,vi,zoom:100,sync:true,split:.5};
 }
 export function point(a:Spot){return {page:a.page,y:Math.min(1,a.y+(a.h||0)/2),stamp:a.stamp}}

@@ -15,7 +15,7 @@ import { chucMung, diToi, moBaiGiang } from "../../lib/vui-bus";
 import { platform } from "../../platform";
 import { batDau, dung, layDongHo, phutBuoi, tamDung, tiepTuc, useDongHo } from "../../state/useDongHo";
 import type { Store } from "../../state/useStore";
-import { DocTiep } from "../DocNhanh";
+import { DocTiep, useDongSachKhiRoi } from "../DocNhanh";
 
 const TEN_TT: Record<ItemStatus, string> = {
   todo: "Chưa làm", correct: "Đúng", relearned: "Đã học lại", wrong: "Sai",
@@ -30,6 +30,7 @@ interface Props {
 }
 
 export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
+  useDongSachKhiRoi(ma);
   const b = timBuoi(ma);
   const dongHo = useDongHo();
   const data = store.data;
@@ -147,10 +148,10 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       <section className="hs-khoi">
         <div className="hs-khoi-ten hs-chang">{t("Học").toUpperCase()} {phut[0]}'</div>
           {platform.soTay && <div className="hs-sotay" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
-            <button className="btn sm primary st-read" onClick={()=>openDesk({ma,resume:true})}><BookOpen size={14}/>Đọc song ngữ</button>
+            <button className="btn sm primary st-read" onClick={()=>openDesk({ma,resume:true,dual:true})}><BookOpen size={14}/>Đọc song ngữ <small>JP {b.trangJp[0]}–{b.trangJp[1]}{trangVi?` · VI ${b.trangViUoc?"~":""}${trangVi[0]}–${trangVi[1]}`:""}</small></button>
             {ma==="K01"&&<button className="btn sm st-k01" onClick={()=>openDesk({ma,panel:"lesson"})}>Ngoài đời và vì sao</button>}
           </div>}
-        <div className="btn-row">
+        {!platform.soTay && <div className="btn-row">
           <button className="btn sm" onClick={() => moSach("jp", b.trangJp[0])}>
             <BookOpen size={14} /> {t2("Mở sách JP tr. {a}–{b}", { a: b.trangJp[0], b: b.trangJp[1] })}
           </button>
@@ -164,7 +165,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
             </button>
           )}
           <DocTiep ma={ma} settings={data.settings} />
-        </div>
+        </div>}
         {loi && <div className="hs-loi">{loi}</div>}
         {b.cauHoi.length > 0 && (
           <>

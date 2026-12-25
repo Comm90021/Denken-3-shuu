@@ -1,0 +1,13 @@
+.tn-nen{position:fixed;inset:0;z-index:99999;background:#0008;display:flex;justify-content:center;align-items:flex-start;padding:12vh 16px 16px}
+.tn-khung{width:min(640px,100%);max-height:70vh;display:flex;flex-direction:column;background:#1d1e20;color:#eee;border:1px solid #3a3c40;border-radius:14px;box-shadow:0 20px 60px #000a;overflow:hidden;font:14px/1.5 "Segoe UI","Yu Gothic UI",sans-serif;color-scheme:dark}
+.tn-o{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #3a3c40;color:#aaa}
+.tn-khung .tn-o input{flex:1;min-width:0;background:none;border:0;outline:0;box-shadow:none;padding:0;color:#fff;font:17px/1.4 "Segoe UI","Yu Gothic UI",sans-serif}
+.tn-ds{overflow:auto;padding:6px}
+.tn-khung button.tn-muc{display:flex;align-items:center;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tn-khung button.tn-muc[aria-selected=true]{background:#34373c}
+.tn-loai{flex:none;width:78px;font-size:12px;color:#a5a8ad}
+.tn-ten{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tn-muc small{flex:none;color:#a5a8ad;font-size:12px}
+.tn-khong{padding:18px 12px;margin:0;color:#b5b8bd}
+.header-stat.tn-nut{border:0;cursor:pointer;font:inherit;font-size:13px;color:inherit}
+.tn-nut kbd{font:11px/1.5 Consolas,monospace;opacity:.7;margin-left:4px}

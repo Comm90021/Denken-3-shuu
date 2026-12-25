@@ -764,9 +764,9 @@ function RealTeachers({ journal, save }: Pick<Props, 'journal' | 'save'>) {
 export default function Mentors(props: Props) {
   const [tab, setTab] = useState<'book' | 'real'>('book');
   return (
-    <section className="mentor-root" aria-label="Lời thầy dặn">
+    <section className="mentor-root" aria-label="Lời senpai dặn">
       <header className="mentor-head">
-        <h2 className="mentor-title">Lời thầy dặn</h2>
+        <h2 className="mentor-title">Lời senpai dặn</h2>
         <div className="mentor-tabs" role="group" aria-label="Chọn phần sổ">
           <button type="button" className="mentor-tab" aria-pressed={tab === 'book'} onClick={() => setTab('book')}>
             Năm người trong sổ

@@ -1,9 +1,10 @@
-import {app,dialog,ipcMain,type IpcMainInvokeEvent} from "electron";
+import {app,BrowserWindow,dialog,ipcMain,type IpcMainInvokeEvent} from "electron";
 import {spawn} from "node:child_process";
 import {promises as fs} from "node:fs";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
 import {sach} from "../src/data/hoc/hoc.json";
+import {chuTrang,dungTrangNhanh,veTrang} from "./trang-nhanh";
 
 const books = new Set(sach.mon.flatMap(m=>[m.jp,m.vn]));
 const notFound = "Không đọc được sách. Kiểm tra thư mục PDF trong Cài đặt.";
@@ -31,6 +32,24 @@ export function registerNotebook(authorized:(e:IpcMainInvokeEvent)=>boolean, cur
       return {size:stat.size,stamp,bytes:new Uint8Array(buf.buffer,buf.byteOffset,buf.length)};
     }finally{await f.close()}
   });
+  // Hình của một trang, vẽ ở tiến trình riêng để giao diện luôn rảnh tay.
+  ipcMain.handle("st:page",async(e,dir,name,page,width)=>{
+    const book=check(e,dir,name);
+    if(!Number.isInteger(page)||page<1||page>10000||!Number.isInteger(width)||width<200||width>2400)throw Error("Trang không hợp lệ");
+    const stat=await fs.lstat(book);
+    if(!stat.isFile()) throw Error(notFound);
+    const stamp=stat.size+"-"+stat.mtimeMs;
+    return {stamp,...await veTrang(book,stamp,page,width)};
+  });
+  ipcMain.handle("st:text",async(e,dir,name,page)=>{
+    const book=check(e,dir,name);
+    if(!Number.isInteger(page)||page<1||page>10000)throw Error("Trang không hợp lệ");
+    const stat=await fs.lstat(book);
+    if(!stat.isFile()) throw Error(notFound);
+    const stamp=stat.size+"-"+stat.mtimeMs;
+    return {stamp,chars:await chuTrang(book,stamp,page)};
+  });
+  app.on("will-quit",dungTrangNhanh);
   ipcMain.handle("st:chrome",async(e,dir,subject,jp,vi)=>{
     try {
       const m=sach.mon.find(x=>x.ma===subject);
@@ -52,6 +71,22 @@ export function registerNotebook(authorized:(e:IpcMainInvokeEvent)=>boolean, cur
       }
       return {ok:false,error:"Chưa tìm thấy Chrome. Hãy mở hai tệp bằng đường dẫn đã chép."};
     }catch{return {ok:false,error:notFound}}
+  });
+  ipcMain.handle("st:pdf",async(e,name)=>{
+    if(!authorized(e)||typeof name!=="string"||!/^[\w-]{1,80}\.pdf$/.test(name))return {ok:false,error:"Tên tệp không hợp lệ."};
+    try{
+      const r=await dialog.showSaveDialog({defaultPath:path.join(app.getPath("documents"),name),filters:[{name:"PDF",extensions:["pdf"]}]});
+      if(r.canceled||!r.filePath)return {ok:false,cancelled:true};
+      const file=path.extname(r.filePath).toLowerCase()===".pdf"?r.filePath:r.filePath+".pdf";
+      // Lề giấy lấy màu nền của cửa sổ (đang tối): đổi sang trắng đúng lúc in rồi trả lại.
+      const win=BrowserWindow.fromWebContents(e.sender),nen=win?.getBackgroundColor();
+      win?.setBackgroundColor("#ffffff");
+      let pdf:Buffer;
+      try{pdf=await e.sender.printToPDF({pageSize:"A4",printBackground:true,margins:{top:.6,bottom:.6,left:.6,right:.6}})}
+      finally{if(win&&!win.isDestroyed()&&nen)win.setBackgroundColor(nen)}
+      await fs.writeFile(file,pdf);
+      return {ok:true,path:file};
+    }catch(err){return {ok:false,error:"Chưa lưu được PDF. Nếu tệp đang mở thì đóng lại rồi thử. "+(err as Error).message}}
   });
   ipcMain.handle("st:load",async e=>{
     if(!authorized(e))throw Error("Sai cửa sổ");

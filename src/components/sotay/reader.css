@@ -1,15 +1,19 @@
 .st-desk {position:fixed;inset:0;display:flex;flex-direction:column;z-index:99990;background:#fcfbf6;color:#17372f;isolation:isolate;font:14px/1.5 "Segoe UI",sans-serif;color-scheme:light;text-align:left;user-select:text}
 .st-desk *{box-sizing:border-box}
+.st-desk[data-mau=am] .st-canvas{filter:sepia(.32) brightness(.95)}
+/* Nền tối đảo màu cả bàn học, rồi đảo ngược lại cho ảnh thật và chân dung. */
+.st-desk[data-mau=toi]{filter:invert(.91) hue-rotate(180deg)}
+.st-desk[data-mau=toi] :is(.k01-photos img,.mentor-portrait){filter:invert(1) hue-rotate(180deg)}
 .st-desk button{cursor:pointer}
 .st-desk button:disabled{cursor:default}
 .st-desk :focus-visible{outline:2px solid #238469;outline-offset:1px}
 .st-wait{align-items:center;justify-content:center;gap:14px}
 .st-body{flex:1;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr);background:#ebece7}
 .st-column{min-width:0;min-height:0;position:relative;overflow:hidden}
-.st-divider{grid-row:1;grid-column:2;cursor:col-resize;position:relative;touch-action:none;background:#e2e7e1}
+.st-divider{grid-row:1;cursor:col-resize;position:relative;touch-action:none;background:#e2e7e1}
 .st-divider::after{content:"";position:absolute;left:3px;top:calc(50% - 22px);width:3px;height:44px;border-radius:2px;background:#a0b7ab}
 .st-divider:hover::after{background:#075b45}
-.st-side{grid-row:1;grid-column:3;display:flex;flex-direction:column;background:#fcfbf6;min-height:0;min-width:0}
+.st-side{grid-row:1;display:flex;flex-direction:column;background:#fcfbf6;min-height:0;min-width:0}
 .st-side>header,.st-foot,.st-pop,.st-list .st-row,.st-tabs{display:flex;align-items:center;gap:10px}
 .st-side>header{justify-content:space-between;padding:6px 12px 6px 18px;min-height:42px;font-weight:650;color:#075b45;border-bottom:1px solid #d8dfd6}
 .st-side>header button,.st-foot button,.st-pop button,.st-list button,.st-wait button,.st-list label.st-row {display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;font:inherit;color:#075b45;border:none;padding:5px 8px;border-radius:6px;cursor:pointer}

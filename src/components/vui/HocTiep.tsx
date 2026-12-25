@@ -1,5 +1,5 @@
 import { ArrowRight, BookOpen, CalendarCheck, RotateCcw } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { subjectName } from "../../lib/catalog";
 import { t, t2 } from "../../lib/chu";
@@ -7,6 +7,10 @@ import { timChuong } from "../../lib/hoc";
 import { goiYBuoi, loiHomNay } from "../../lib/on-hom-nay";
 import type { AppData, ThiThang } from "../../lib/types";
 import { diToi } from "../../lib/vui-bus";
+import { platform } from "../../platform";
+import { openDesk } from "../sotay/Host";
+import { choDoc, DOI_CHO } from "../sotay/tien-ich";
+import { DOI_ON, nhoHen, soDenHan } from "../sotay/on-ghi-chu";
 import { TEN_CHANG, useDongHo } from "../../state/useDongHo";
 
 export default function HocTiep({ data, ngay, ky, denHan, quaHan }: {
@@ -17,6 +21,23 @@ export default function HocTiep({ data, ngay, ky, denHan, quaHan }: {
   quaHan: number;
 }) {
   const dh = useDongHo();
+  const [cho, setCho] = useState(choDoc);
+  useEffect(() => {
+    const doi = () => setCho(choDoc());
+    window.addEventListener(DOI_CHO, doi);
+    return () => window.removeEventListener(DOI_CHO, doi);
+  }, []);
+  const [the, setThe] = useState(() => soDenHan(ngay));
+  useEffect(() => {
+    const doi = () => setThe(soDenHan(ngay));
+    doi();
+    window.addEventListener(DOI_ON, doi);
+    // Lần đầu sau khi lên bản có thẻ ôn: đếm từ sổ tay đã có sẵn.
+    if (soDenHan(ngay) === null && platform.soTay) {
+      void Promise.all([platform.soTay.load(), import("../sotay/model")]).then(([raw, m]) => nhoHen(m.parseData(raw))).catch(() => undefined);
+    }
+    return () => window.removeEventListener(DOI_ON, doi);
+  }, [ngay]);
   const { buoi, tiepTuc, canTruoc } = useMemo(
     () => goiYBuoi(data.hocSach, dh?.ma, ky),
     [data.hocSach, dh?.ma, ky],
@@ -56,6 +77,16 @@ export default function HocTiep({ data, ngay, ky, denHan, quaHan }: {
           </span>
           <ArrowRight size={17} />
         </button>
+        {platform.soTay && cho && (
+          <button type="button" className="vui-hoc-truoc" data-action="doc-tiep" onClick={() => openDesk({ resume: true })}>
+            Đọc tiếp {cho.ma} · <span className="ja">{cho.book}</span> JP {cho.jp} ↔ VI {cho.vi}
+          </button>
+        )}
+        {platform.soTay && !!the && (
+          <button type="button" className="vui-hoc-truoc" data-action="on-the" onClick={() => openDesk({ resume: true, panel: "cards" })}>
+            Ôn {the} thẻ ghi chú đến hạn
+          </button>
+        )}
         {canTruoc && !tiepTuc && (
           <button
             type="button" className="vui-hoc-truoc"
