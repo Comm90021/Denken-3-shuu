@@ -1,0 +1,45 @@
+/* Các thành phần chấm điểm dùng chung với app lấy màu qua biến: đặt lại cho hợp nền giấy của sách. */
+.dc-goc{--bg:#fff;--surface:#fffef8;--surface-1:#fffef8;--surface-2:#f1f4ec;--surface-3:#e3efe5;--divider:#b2c4b8;--border:#b2c4b8;--text:#183a30;--text-2:#294c40;--text-3:#52695f;--blue:#238469;--blue-soft:#e3efe5;--green:#1c7a4d;--red:#b13c20;
+ padding:16px 18px 48px;font-size:14px;line-height:1.5;color:#183a30;outline:none}
+.dc-goc h2{font-size:19px;line-height:1.35;margin:0 0 8px;color:#075b45;font-weight:650}
+.dc-goc h2 i,.dc-phu i{font-style:normal;color:#8a5a00;font-size:12px;letter-spacing:1px}
+.dc-dem{display:flex;align-items:center;gap:12px;font-size:13px;color:#466157}
+.dc-dem progress{flex:1;height:6px;accent-color:#238469}
+.st-desk .dc-goc button.dc-chinh{background:#075b45;border:1px solid #075b45;border-radius:9px;color:#fff;font-weight:600;padding:9px 16px}
+.dc-goc>button.dc-chinh{width:100%;margin:14px 0}
+.st-desk .dc-goc button.dc-chinh:hover{background:#0b7258}
+.dc-loc{display:flex;gap:6px;margin-bottom:6px}
+.dc-loc button,.dc-nut button,.dc-loi button,.dc-tai button{display:inline-flex;align-items:center;gap:6px;background:#fffef8;border:1px solid #b2c4b8;border-radius:9px;color:#075b45;font:inherit;padding:7px 12px}
+.dc-loc button[aria-pressed=true],.dc-loc button:hover,.dc-nut button:hover,.dc-loi button:hover,.dc-tai button:hover:enabled{background:#e3efe5}
+.dc-loc button[aria-pressed=true]{font-weight:600}
+.dc-hang{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #dfe6dc;padding:11px 6px;font:inherit;color:inherit}
+.dc-hang:hover{background:#eef4ea}
+.dc-hang b{white-space:nowrap;color:#075b45}
+.dc-phu{grid-column:2;display:flex;gap:10px;align-items:center;font-size:12px}
+.dc-phu em{font-style:normal;background:#fff1bc;color:#663607;border-radius:5px;padding:0 7px}
+.dc-goc small[data-tt]{color:#52695f}
+.dc-goc small[data-tt=wrong]{color:#a13517;font-weight:600}
+.dc-goc small[data-tt=correct],.dc-goc small[data-tt=relearned]{color:#1c6b45;font-weight:600}
+.dc-tai{margin-top:22px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;font-size:13px;color:#466157}
+.dc-dau{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:13px;color:#466157}
+.dc-dau button{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:#075b45;font:inherit;padding:5px 6px;border-radius:7px;vertical-align:middle}
+.dc-dau button:hover:enabled{background:#e3efe5}
+.dc-dau button:disabled{opacity:.35}
+.dc-mo{margin:0 0 10px}
+.dc-mo small{margin-left:10px;font-size:12px}
+.dc-hinh{background:#fff;border:1px solid #d5ded2;border-radius:9px;padding:8px;overflow-x:auto;cursor:zoom-in}
+.dc-hinh[data-to]{cursor:zoom-out}
+.dc-hinh canvas{display:block;width:100%;height:auto}
+.dc-hinh[data-to] canvas{width:max(170%,900px)}
+.st-desk[data-mau=am] .dc-hinh canvas{filter:sepia(.32) brightness(.95)}
+.dc-cho{padding:60px 0;text-align:center;color:#466157}
+.dc-loi{background:#fff6e2;border:1px solid #e6cf7a;border-radius:9px;padding:12px 14px;margin-bottom:12px}
+.dc-loi p{margin:0 0 9px}
+.dc-tra{margin:14px 0;display:flex;flex-direction:column;gap:10px}
+.dc-tra .exam-choice{flex:1;max-width:64px;height:42px}
+.dc-ket{margin:0;font-weight:600}
+.dc-ket[data-kq=correct]{color:#1c6b45}
+.dc-ket[data-kq=wrong]{color:#a13517}
+.dc-nut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dc-co{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#1c6b45;padding:0 6px}
+.dc-meo{margin:-6px 0 0;font-size:12.5px;color:#52695f}

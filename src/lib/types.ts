@@ -397,6 +397,9 @@ export interface DenkenBridge {
     /** Chữ của một trang: năm số nguyên mỗi ký tự (mã, trái, trên, phải, dưới; phần triệu khổ trang). */
     text(dir:string,file:string,page:number):Promise<{stamp:string;chars:Int32Array}>;
     chrome(dir:string,book:string,jp:number,vi:number):Promise<OpResult>;
+    /** Có đề PDF của kỳ này trong máy; chưa có thì tải từ trung tâm thi. `khoa` là "kỳ|môn". */
+    deCo(khoa:string,ten:string):Promise<OpResult&{size?:number}>;
+    deTrang(ten:string,page:number,width:number):Promise<{total:number;width:number;height:number;ratio:number;bytes:Uint8Array}>;
     load():Promise<string>;
     /** Lưu phần bản in của cửa sổ thành PDF; người học tự chọn chỗ lưu. */
     pdf(name:string):Promise<OpResult>;

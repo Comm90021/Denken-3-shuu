@@ -28,6 +28,8 @@ export const CHU_BANG: Record<"en" | "ja", Record<string, string>> = {
     "Yếu": "Weak",
     "Không mở được sách.": "Could not open the book.",
     "Câu tiếp theo": "Next question",
+    "Làm cạnh sách": "Do it beside the book",
+    "Mở sách và câu này cạnh nhau": "Open the book and this question side by side",
     "Làm lại": "Try again",
     "Kết quả": "Results",
     "Xem kết quả": "Show results",

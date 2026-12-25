@@ -72,6 +72,13 @@ export function coDapAn(item: CatalogItem): boolean {
   return true;
 }
 
+/** Đáp án đúng viết thành chữ: "(3)" hoặc "(a) 3 · (b) 5". Chưa có đáp án thì là chuỗi rỗng. */
+export function dapAnChu(item: CatalogItem): string {
+  if (!coDapAn(item)) return "";
+  const soY = subAnswerCount(item), dapAn = ANSWERS[item.id]!;
+  return soY < 2 ? `(${dapAn[0]})` : dapAn.slice(0, soY).map((d, y) => `(${"ab"[y] ?? y + 1}) ${d}`).join(" · ");
+}
+
 export function ChonDapAn({
   item,
   onCham,

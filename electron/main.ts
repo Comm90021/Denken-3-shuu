@@ -11,6 +11,7 @@ import path from "node:path";
 import { promises as fs } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { registerNotebook } from "./so-tay";
+import { registerDeCu } from "./de-cu";
 import { docTrang, dungDocNhanh } from "./doc-nhanh";
 import { sach } from "../src/data/hoc/hoc.json";
 
@@ -592,6 +593,8 @@ function registerHandlers(): void {
       `app.asar.unpacked${path.sep}`,
     ),
   ];
+
+  registerDeCu((e) => e.sender === mainWindow?.webContents && e.senderFrame === e.sender.mainFrame, thuMucDeThi);
 
   ipcMain.handle("dethi:list", async (): Promise<string[]> => {
     const co = new Set<string>();

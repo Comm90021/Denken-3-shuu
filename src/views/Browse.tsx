@@ -30,6 +30,8 @@ import {
 } from "../lib/vi";
 import { cauCuaBuoi, chuongCuaMon, ganCuaCau, mucCuaChuong, timBuoi, timMuc } from "../lib/hoc";
 import { ngheDiToi } from "../lib/vui-bus";
+import { openDesk } from "../components/sotay/Host";
+import { platform } from "../platform";
 import "../styles/muc-sach.css";
 
 import { t, t2 } from "../lib/chu";
@@ -549,6 +551,11 @@ export default function Browse({
           />
 
           <div className="btn-row" style={{ marginTop: 16 }}>
+            {platform.soTay && ganCuaCau(selectedItem.id)?.buoi && (
+              <button className="btn sm" onClick={() => openDesk({ ma: ganCuaCau(selectedItem.id)!.buoi!.ma, resume: true, panel: "de", cau: selectedItem.id })}>
+                {t("Làm cạnh sách")}
+              </button>
+            )}
             {!coDapAn(selectedItem) && (
               <>
                 <button

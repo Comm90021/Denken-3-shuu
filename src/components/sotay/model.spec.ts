@@ -3,6 +3,10 @@ import { describe, test } from "node:test";
 import rawAnchors from "./anchors.json";
 import { day, emptyData, labelFor, matchSpot, parseData, type Lang, type Note, type Pair, type Spot } from "./model";
 
+import khung from "../../data/de-thi-khung.json";
+import link from "../../data/de-thi-link.json";
+import { items } from "../../lib/catalog";
+import type { Doan } from "./de-cu";
 import { cham, congNgay, denHan, khoa, laThe, lichCua } from "./on-ghi-chu";
 
 type Row = [key: string, p: number, y: number, q: number, z: number, verified: boolean];
@@ -687,5 +691,48 @@ describe("lịch ôn ghi chú", () => {
     const journal = { [khoa("b")]: '{"den":"2026-12-20","buoc":1}', [khoa("c")]: '{"den":"2027-02-01","buoc":3}' };
     assert.deepEqual(denHan({ notes, journal }, "2026-12-26").map((n) => n.id), ["b", "a"]);
     assert.deepEqual(parseData(JSON.stringify({ version: 1, notes, journal, pairs: [] })).journal, journal);
+  });
+});
+
+describe("Đề cũ cạnh sách", async () => {
+  // Hai tệp này chạm tới cầu nối cửa sổ, nên phải có window trước khi nạp.
+  Object.assign(globalThis, { window: {} });
+  const { cauCuaBuoi, HOC } = await import("../../lib/hoc");
+  const { coDe, doanCua, dsCau, khoaDe, vungCat } = await import("./de-cu");
+  test("mọi câu của kỳ có đề đều có khung hợp lệ, đúng thứ tự trang", () => {
+    assert.deepEqual(Object.keys(khung).sort(), Object.keys(link.links).sort());
+    let co = 0;
+    for (const i of items) {
+      if (!coDe(i)) { assert.match(i.exam, /^H(18|19|20)$/); continue; }
+      const ds = doanCua(i);
+      assert.ok(ds.length >= 1 && ds.length <= 4, i.id);
+      ds.forEach(([p, t, d, x, r], n) => {
+        assert.ok(p >= 3 && p < 60 && t >= 0 && d - t > 70 && d <= 1330 && x >= 60 && r <= 951 && r > x, `${i.id} ${n}`);
+        if (n) assert.ok(p > ds[n - 1]![0], i.id);
+      });
+      co++;
+    }
+    assert.equal(co, 1471);
+  });
+  test("câu trong một đề không đè lên nhau", () => {
+    for (const [k, { c }] of Object.entries(khung as unknown as Record<string, { c: Doan[][] }>)) {
+      const m = c.flat().map(([p, t, d]) => [p * 2000 + t, p * 2000 + d] as const);
+      m.forEach((v, n) => { if (n) assert.ok(v[0] >= m[n - 1]![1], `${k} đoạn ${n}`); });
+      assert.equal(c.length, k.endsWith("houki") ? 13 : k.endsWith("denryoku") ? 17 : 18, k);
+    }
+  });
+  test("mỗi buổi giữ đủ câu, câu nên làm đứng đầu", () => {
+    for (const b of HOC.buoi) {
+      const ds = dsCau(b.ma), nen = b.deNghi.filter((id) => ds.some((i) => i.id === id));
+      assert.equal(ds.length, cauCuaBuoi(b.ma).length);
+      assert.deepEqual(ds.slice(0, nen.length).map((i) => i.id), nen, b.ma);
+    }
+    assert.equal(khoaDe({ exam: "R08上", subject: "kikai" }), "R08上|kikai");
+  });
+  test("vùng cắt nằm trong trang và các đoạn thẳng lề", () => {
+    const v = vungCat([[4, 10, 700, 140, 860], [5, 150, 1310, 160, 850]], 2000, 2820);
+    assert.ok(v.every((x) => x.x === v[0]!.x && x.w === v[0]!.w && x.y >= 0 && x.y + x.h <= 2820));
+    assert.deepEqual(vungCat([[4, 10, 700, 60, 950]], 2000, 2820).map((x) => [x.x, x.w]), [[0, 2000]]);
+    assert.deepEqual(vungCat([[4, 10, 700, 140, 860]], 2000, 2820, true), [{ trang: 4, x: 0, y: 0, w: 2000, h: 2820 }]);
   });
 });

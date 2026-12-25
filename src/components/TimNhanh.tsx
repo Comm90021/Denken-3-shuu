@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search } from "lucide-react";
-import { HOC, monSach } from "../lib/hoc";
+import { cauCuaBuoi, HOC, monSach } from "../lib/hoc";
 import { diToi, type TabDich } from "../lib/vui-bus";
 import { platform } from "../platform";
 import { openDesk } from "./sotay/Host";
@@ -33,6 +33,7 @@ const coDinh: Muc[] = [
   ...(platform.soTay ? [
     { id: "doc", loai: "Mở", ten: "Đọc tiếp chỗ đang dở", tim: "doc tiep song ngu", chay: () => openDesk({ resume: true }) },
     { id: "on", loai: "Mở", ten: "Ôn thẻ ghi chú", tim: "on the ghi chu flashcard lat the", chay: () => openDesk({ resume: true, panel: "cards" }) },
+    { id: "de", loai: "Mở", ten: "Đề cũ của bài đang đọc", tim: "de cu 過去問 kakomon canh sach lam bai", chay: () => openDesk({ resume: true, panel: "de" }) },
     { id: "so", loai: "Mở", ten: "Sổ tay ghi chú", tim: "so tay ghi chu", chay: () => openDesk({ resume: true, panel: "notes" }) },
     { id: "senpai", loai: "Mở", ten: "Lời senpai dặn", tim: "loi senpai dan khuyen", chay: () => openDesk({ resume: true, panel: "mentors" }) },
   ] : []),
@@ -118,7 +119,8 @@ export default function TimNhanh() {
     };
     const tim = [...coDinh, ...buoi, ...them].map((m) => ({ m, d: diem(m) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 30).map((x) => x.m);
     const bd = platform.soTay && HOC.buoi.find((b) => gap(b.ma) === s && b.loai === "hoc");
-    const doc: Muc[] = bd ? [{ id: "d:" + bd.ma, loai: "Trong sách", ten: `Đọc sách ${bd.ma}`, phu: `JP ${bd.trangJp[0]}`, tim: "", chay: () => openDesk({ ma: bd.ma, resume: true }) }] : [];
+    const doc: Muc[] = bd ? [{ id: "d:" + bd.ma, loai: "Trong sách", ten: `Đọc sách ${bd.ma}`, phu: `JP ${bd.trangJp[0]}`, tim: "", chay: () => openDesk({ ma: bd.ma, resume: true }) },
+      ...(cauCuaBuoi(bd.ma).length ? [{ id: "e:" + bd.ma, loai: "Đề cũ", ten: `Làm đề cũ ${bd.ma} cạnh sách`, phu: `${cauCuaBuoi(bd.ma).length} câu`, tim: "", chay: () => openDesk({ ma: bd.ma, resume: true, panel: "de" }) }] : [])] : [];
     return [...doc, ...trang(s), ...tim];
   }, [q, them]);
   const chon = Math.min(o, Math.max(0, kq.length - 1));

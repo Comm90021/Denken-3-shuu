@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlignVerticalJustifyCenter, Archive, ArrowLeft, BookMarked, BookOpen, Check, ChevronDown, ChevronLeft,
-  ChevronRight, Ellipsis, Expand, Moon, Sun, ExternalLink, Link2, Minus, Pin, Plus, Scan, Search, StickyNote, X, type LucideIcon,
+  ChevronRight, Ellipsis, FileQuestion, Expand, Moon, Sun, ExternalLink, Link2, Minus, Pin, Plus, Scan, Search, StickyNote, X, type LucideIcon,
 } from 'lucide-react';
 import './toolbar.css';
 import { CHE_DO, MAU, type Mau } from './tien-ich';
@@ -9,7 +9,7 @@ import { moTimNhanh } from '../TimNhanh';
 
 type Mode = 'jp' | 'vi' | 'dual';
 type Lang = 'jp' | 'vi';
-type Panel = 'notes' | 'mentors' | 'lesson' | 'toc' | 'backup';
+type Panel = 'notes' | 'mentors' | 'lesson' | 'toc' | 'backup' | 'de';
 
 type Props = {
   book: string;
@@ -376,6 +376,13 @@ export default function Toolbar(p: Props) {
           >
             <BookMarked size={16} strokeWidth={1.8} aria-hidden="true" />
             <span className="stt-label">Sổ tay</span>
+          </button>
+          <button
+            type="button" className="stt-btn stt-notes" data-action="de" aria-label="Đề cũ" aria-pressed={p.panel === 'de'}
+            title={`Đề cũ của ${p.ma}, làm ngay cạnh sách (E)`} onClick={() => p.show('de')}
+          >
+            <FileQuestion size={16} strokeWidth={1.8} aria-hidden="true" />
+            <span className="stt-label">Đề cũ</span>
           </button>
           <OptionsMenu groups={[pageItems, viewItems, lightItems, otherItems]} />
           <IconBtn action="close" icon={X} label="Đóng" title="Đóng trình đọc" onClick={p.close} />

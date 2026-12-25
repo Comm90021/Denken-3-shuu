@@ -1,7 +1,7 @@
 import {lazy,Suspense,useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
 import {ArrowLeft,Bookmark,ChevronRight,X,Download,Upload} from "lucide-react";
 import {platform} from "../../platform";
-import {monSach,thuMucSach,timBuoi} from "../../lib/hoc";
+import {ganCuaCau,monSach,thuMucSach,timBuoi} from "../../lib/hoc";
 import {diToi} from "../../lib/vui-bus";
 import type {Store} from "../../state/useStore";
 import {day,matchSpot,parseData,type Lang,type Note,type NotebookData,type Spot} from "./model";
@@ -15,7 +15,12 @@ import {hoiGemini,mauDaChon,nhoCheDo,nhoCho,nhoMau,toanManHinh,type Mau} from ".
 const Mentors=lazy(()=>import("./Mentors"));
 const Notebook=lazy(()=>import("./Notebook"));
 const Cards=lazy(()=>import("./Cards"));
-import {denHan,khoa,nhoHen} from "./on-ghi-chu";
+const DeCu=lazy(()=>import("./DeCu"));
+import {cham as chamThe,denHan,khoa,lichCua,nhoHen} from "./on-ghi-chu";
+import {useChamCau} from "../SoLoi";
+import {dapAnChu} from "../ChonDapAn";
+import {itemById} from "../../lib/catalog";
+import type {CatalogItem} from "../../lib/types";
 import "./reader.css";
 
 type Args={start:Start;store:Store;close:()=>void};
@@ -23,7 +28,7 @@ type Frame={pos:Position;panel:Panel;id?:string};
 type Pick={lang:Lang;spot:Spot;text:string;image?:string};
 type FileInfo={size:number;stamp:string;pages:number};
 const api=platform.soTay!;
-const titles={review:"Ôn nhanh và tra từ",notes:"Sổ tay",mentors:"Lời senpai dặn",cards:"Ôn ghi chú",lesson:"Ngoài đời và vì sao",toc:"Mục lục",backup:"Dữ liệu Sổ tay","":""};
+const titles={review:"Ôn nhanh và tra từ",notes:"Sổ tay",mentors:"Lời senpai dặn",cards:"Ôn ghi chú",lesson:"Ngoài đời và vì sao",toc:"Mục lục",backup:"Dữ liệu Sổ tay",de:"Đề cũ","":""};
 const langs:Lang[]=["jp","vi"];
 function atNote(p:Position,n:Note):Position{
   return {...p,book:n.book,ma:n.ma,jp:point(n.jp),vi:point(n.vi)};
@@ -59,6 +64,11 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   const [pairing,setPairing]=useState<Note>();
   const [query,setQuery]=useState("");
   const [box,setBox]=useState(false);
+  // Đề cũ: câu đang mở và kết quả trong lần đọc này, giữ nguyên khi đổi qua lại giữa các bảng.
+  const [cau,setCau]=useState(start.cau);
+  const [ketDe,setKetDe]=useState<Record<string,"correct"|"wrong">>({});
+  const phienDe=useRef(Symbol());
+  const chamDe=useChamCau(store,phienDe.current);
   const [cover,setCover]=useState(false);
   const [mau,setMau]=useState<Mau>(mauDaChon);
   const doiMau=(m:Mau)=>{setMau(m);nhoMau(m)};
@@ -169,6 +179,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   }
   function show(which:Panel){
     const next=which===panel&&!id?"":which;
+    if(next==="de"&&cau&&ganCuaCau(cau)?.buoi?.ma!==p.ma)setCau(undefined);
     restore({pos:p,panel:next});
   }
   function openNote(n:Note,lang?:Lang){
@@ -192,6 +203,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   useEffect(()=>{
     const di=(e:Event)=>{
       const next:Start=(e as CustomEvent).detail||{};
+      setCau(next.cau);
       const to=init({...next,mode:next.mode??(next.dual?"dual":p.mode)},{...data,journal:{...data.journal,...visited.current,last:fields}});
       remember();
       restore({...to,pos:{...to.pos,zoom:p.zoom,sync:p.sync,split:p.split,side:p.side}});
@@ -248,6 +260,24 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     if(editNow)openNote(n,l);
     else setUndo({label:"Đã đánh dấu "+mark,run:()=>update(d=>({...d,notes:d.notes.filter(v=>v.id!==n.id)}))});
   }
+  /** Đưa câu đề cũ vào thẻ ôn. Mỗi câu một thẻ: đã có thì chỉ hẹn lại từ mai. */
+  function theDe(i:CatalogItem,anh?:string){
+    const ma=ganCuaCau(i.id)?.buoi?.ma;
+    if(!ma)return;
+    const nid="de:"+i.id,time=new Date().toISOString();
+    const co=data.notes.some(n=>n.id===nid);
+    const cho=ma===p.ma?p:startAt({ma,mode:p.mode},data);
+    update(d=>{
+      const cu=d.notes.find(n=>n.id===nid);
+      if(cu)return {...d,notes:!cu.images.length&&anh?d.notes.map(n=>n===cu?{...n,images:[anh]}:n):d.notes,
+        journal:{...d.journal,[khoa(nid)]:JSON.stringify(chamThe(lichCua(d.journal,cu),"quen",day()))}};
+      const n:Note={id:nid,book:cho.book,ma,origin:"jp",linked:false,mark:"?",created:time,updated:time,title:`Đề cũ ${i.exam} ${i.question} · ${i.nameVi||i.name}`.slice(0,140),
+        quote:i.name,thought:"",answer:dapAnChu(i)&&"Đáp án đúng: **"+dapAnChu(i)+"**",mine:"",source:"過去問",images:anh?[anh]:[],
+        jp:point(cho.jp),vi:point(cho.vi),ask:false,star:false,confidence:""};
+      return {...d,notes:[n,...d.notes]};
+    });
+    if(!co)setUndo({label:"Đã thêm câu này vào thẻ ôn",run:()=>update(d=>({...d,notes:d.notes.filter(n=>n.id!==nid)}))});
+  }
   const turn=(page:number)=>{
     if(Number.isInteger(page)&&page>=1&&page<=count(active)){if(!pairing)remember();position(active,{page,y:.05},true)}
   };
@@ -258,6 +288,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   }
   function shortcut(e:KeyboardEvent,el:Element|null):boolean{
     if(e.key==="F11"){toanManHinh();return true}
+    // Đang ở câu đề cũ thì 1–5 là chọn đáp án.
+    if(/^[1-5]$/.test(e.key)&&el?.closest(".dc-cau"))return false;
     if(rieng||e.altKey)return false;
     const zoom=(z:number)=>{setFrame(f=>({...f,pos:{...f.pos,zoom:Math.min(220,Math.max(60,z))}}));return true};
     if(e.ctrlKey||e.metaKey){
@@ -277,6 +309,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
       case "3":changeMode("vi");return true;
       case "n":create("?",true,pick);return true;
       case "s":show("notes");return true;
+      case "e":show("de");return true;
       case "k":setBox(!box);select(undefined);return true;
       case "g":if(pick){void ask(pick);return true}return false;
       case "d":doiMau(mau==="toi"?"sang":"toi");return true;
@@ -353,6 +386,11 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
         const l=other(selected.origin);
         restore({pos:{...p,mode:l,active:l},panel:""});setPairing(selected);setBox(true);
       }}/>;
+    if(panel==="de")return <DeCu ma={p.ma} data={store.data!} cau={cau} chon={setCau} ket={cau?ketDe[cau]:undefined}
+      cham={(c,kq,anh)=>{chamDe.cham(c,kq);setKetDe(k=>({...k,[c]:kq}));if(kq==="wrong")theDe(itemById.get(c)!,anh)}}
+      lamLai={c=>setKetDe(({[c]:_,...con})=>con)} tuyChon={chamDe.tuyChon}
+      coThe={!!cau&&data.notes.some(n=>n.id==="de:"+cau)} themThe={(c,anh)=>theDe(itemById.get(c)!,anh)}
+      hoi={async(i,anh)=>say(await hoiGemini(`過去問 ${i.exam} ${i.question}`,[i.name,i.nameVi].filter(Boolean).join("\n"),anh))}/>;
     if(panel==="cards")return <Cards notes={data.notes} journal={data.journal} today={day()} save={save} open={n=>openNote(n)}/>;
     if(panel==="mentors")return <Mentors notes={data.notes} journal={data.journal} save={save}
       onNote={noteId=>{const n=data.notes.find(a=>a.id===noteId);if(n)openNote(n)}}

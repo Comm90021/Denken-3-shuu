@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { itemById } from "../../lib/catalog";
 import { t, t2 } from "../../lib/chu";
 import type { TrangSo } from "../../lib/hoc-types";
-import { cauCuaBuoi, moTrangSach, monSach, timBuoi, timChuong } from "../../lib/hoc";
+import { cauCuaBuoi, ganCuaCau, moTrangSach, monSach, timBuoi, timChuong } from "../../lib/hoc";
 import { statusOf } from "../../lib/stats";
 import type { ItemStatus } from "../../lib/types";
 import { chucMung, diToi, moBaiGiang } from "../../lib/vui-bus";
@@ -312,6 +312,10 @@ function DeNghi({ store, id }: { store: Store; id: string }) {
         <span className={`pill ${tt}`}>{t(TEN_TT[tt])}</span>
       </div>
       <div className="btn-row">
+        {platform.soTay && <button className="btn xs" data-action="de-canh-sach" title={t("Mở sách và câu này cạnh nhau")}
+          onClick={() => openDesk({ ma: ganCuaCau(id)?.buoi?.ma, resume: true, panel: "de", cau: id })}>
+          <BookOpen size={12} /> {t("Làm cạnh sách")}
+        </button>}
         <button className="btn xs" onClick={() => void platform.openExternal(it.url)}>
           <ExternalLink size={12} /> denken-ou
         </button>

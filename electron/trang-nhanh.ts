@@ -96,6 +96,23 @@ function dongSach(file: string) {
 
 export function dungTrangNhanh() {
   for (const file of [...sach.keys()]) dongSach(file);
+  dongDe();
+}
+
+/** Đề cũ đi riêng một tiến trình để không đẩy sách đang đọc ra khỏi chỗ chờ. */
+let de: Tho | undefined;
+let nghiDe: ReturnType<typeof setTimeout> | undefined;
+function dongDe() {
+  clearTimeout(nghiDe);
+  de?.dong();
+  de = undefined;
+}
+export async function veDe(file: string, stamp: string, page: number, width: number): Promise<TrangTho> {
+  clearTimeout(nghiDe);
+  nghiDe = setTimeout(dongDe, NGHI_MS);
+  nghiDe.unref();
+  if (!de || de.chet) de = new Tho();
+  return tachTrang(await de.lam(file, stamp, page, width, "tho"));
 }
 
 function giaoViec(file: string, stamp: string, page: number, width: number, kieu: Kieu): Promise<TraLoi> {
@@ -118,7 +135,10 @@ function giaoViec(file: string, stamp: string, page: number, width: number, kieu
 }
 
 export async function veTrang(file: string, stamp: string, page: number, width: number): Promise<TrangTho> {
-  const { total, data } = await giaoViec(file, stamp, page, width, "tho");
+  return tachTrang(await giaoViec(file, stamp, page, width, "tho"));
+}
+
+function tachTrang({ total, data }: TraLoi): TrangTho {
   const w = data.length >= 16 ? data.readInt32LE(0) : 0, h = w ? data.readInt32LE(4) : 0;
   if (!w || data.length !== 16 + w * h * 4) throw Error("Không vẽ được trang này.");
   return { total, width: w, height: h, ratio: data.readFloatLE(12) / data.readFloatLE(8), bytes: new Uint8Array(data.buffer, data.byteOffset + 16, w * h * 4) };
