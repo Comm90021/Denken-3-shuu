@@ -1,0 +1,272 @@
+[
+  {
+    "name": "Tú",
+    "role": "Thợ mới, vào trước bạn vài tháng",
+    "tips": [
+      {
+        "title": "Cuốn sổ ướt mưa",
+        "text": "Tuần đầu mình ghi bằng bút nước, gặp mưa một trận là cả trang thành tranh thủy mặc. Giờ mình dùng bút chì, chữ vẫn xấu nhưng ít ra còn đọc được."
+      },
+      {
+        "title": "Gật đầu ba lần",
+        "text": "Có lần Tanaka-san giảng, mình gật đúng ba cái rồi về chỗ chẳng nhớ gì. Từ đó mình tập nói: 'Em hiểu đến đoạn này, đoạn sau thì chưa.' Ngượng năm giây, đỡ mất cả buổi chiều."
+      },
+      {
+        "title": "Hai mươi phút trên tàu",
+        "text": "Mình không học nổi hai tiếng mỗi tối, về đến phòng là nằm bẹp. Nhưng đi tàu hai mươi phút thì làm được một câu 理論, hôm nào đứng chen chúc thì chỉ đọc lại câu hôm qua."
+      },
+      {
+        "title": "Từ điển nhà ăn",
+        "text": "Mỗi trưa mình hỏi người ngồi cạnh đúng một từ nghe được buổi sáng mà không hiểu. Sau hai tháng mình có hơn bốn mươi từ, trong đó ba từ là tên món cà ri."
+      },
+      {
+        "title": "Câu sai có ngày tháng",
+        "text": "Mình ghi ngày bên cạnh mỗi câu làm sai. Lật lại thấy tháng Sáu sai vì quên căn 3, tháng Tám vẫn sai vì quên căn 3, thế là biết phải ôn cái gì."
+      },
+      {
+        "title": "Đừng so với Suzuki-san",
+        "text": "Mình từng buồn cả tuần vì Suzuki-san nghe một câu là hiểu, còn mình phải hỏi lại ba lần. Sau mới biết Suzuki-san làm ở đây mười một năm. Mình thì mới thuộc đường ra nhà vệ sinh."
+      },
+      {
+        "title": "Đọc to cho cái quạt nghe",
+        "text": "Phòng trọ không có ai, mình giảng định lý Thévenin cho cái quạt. Nó lắc đầu suốt, nhưng cứ đoạn nào mình ấp úng thì đúng là đoạn mình chưa hiểu."
+      },
+      {
+        "title": "Xin nói chậm",
+        "text": "Câu tiếng Nhật cứu mình nhiều nhất là 「もう一度お願いします」. Mình tưởng người ta sẽ bực, ai ngờ lần thứ hai họ còn vẽ hình cho xem."
+      },
+      {
+        "title": "Ngày chẳng vào đầu chữ nào",
+        "text": "Có hôm mình đọc một trang 電力 bốn lần mà vẫn như đọc thực đơn tiếng Pháp. Mình gấp sách, chép lại đúng một công thức cho đẹp rồi đi ngủ."
+      },
+      {
+        "title": "Đến sớm mười phút",
+        "text": "Mình đến sớm không phải vì chăm, mà vì lần đầu bị lạc trong nhà máy. Nhờ thế mới nghe được mọi người nói chuyện đầu ca, học được nhiều từ hơn cả sách hội thoại."
+      },
+      {
+        "title": "Gọi về nhà",
+        "text": "Mẹ hỏi học đến đâu rồi, mình trả lời 'vẫn đang ở chương mạch xoay chiều' suốt sáu tuần. Mẹ bảo chắc chương đó dài lắm. Ừ, dài thật."
+      },
+      {
+        "title": "Người mới hơn mình",
+        "text": "Hôm có bạn thực tập hỏi mình chỗ cất mũ bảo hộ, mình sướng cả ngày vì cuối cùng cũng có thứ mình biết. Bạn cứ hỏi mình nhé, câu nào không biết thì hai đứa cùng đi hỏi."
+      }
+    ]
+  },
+  {
+    "name": "Suzuki",
+    "role": "Kỹ thuật viên đứng máy",
+    "tips": [
+      {
+        "title": "Nghe trước đã",
+        "text": "Năm đầu tôi nói nhiều. Người dạy tôi bảo: 'Máy đang nói, cậu im một chút.' Đến giờ vẫn là câu tôi nhớ nhất."
+      },
+      {
+        "title": "Biết lúc bình thường",
+        "text": "Ai cũng muốn học về lúc hỏng. Tôi mất một năm chỉ để quen với lúc bình thường: tiếng ấy, mùi ấy, con số ấy. Không thuộc cái thường thì lấy gì mà nhận ra cái lạ."
+      },
+      {
+        "title": "Ghi con số, bỏ tính từ",
+        "text": "Sổ cũ của tôi có dòng 'hôm nay hơi nóng'. Ba tháng sau đọc lại, chẳng biết hơi là bao nhiêu. Dòng đó vô dụng."
+      },
+      {
+        "title": "Cà phê lon",
+        "text": "Tôi không giỏi bắt chuyện. Tôi mua hai lon cà phê, đưa một lon. Phần lớn những gì tôi biết về nghề đến từ mấy lon đó."
+      },
+      {
+        "title": "Một câu mỗi ngày",
+        "text": "Tôi học Denken mỗi ngày một câu, kể cả Chủ nhật. Chậm. Nhưng một năm là ba trăm sáu mươi lăm câu, trừ hôm cưới em gái."
+      },
+      {
+        "title": "Nói 'tôi không biết'",
+        "text": "Có lần tôi đoán bừa để khỏi mất mặt, cả tổ đi tìm sai hướng đến tận trưa. Không ai mắng. Thế còn khó chịu hơn bị mắng."
+      },
+      {
+        "title": "Nhìn tay người giỏi",
+        "text": "Người giỏi thường không giải thích được mình giỏi ở đâu. Tôi đứng xem, rồi về ghi họ dừng lại ở lúc nào. Chỗ họ dừng mới đáng học."
+      },
+      {
+        "title": "Công thức gặp ngoài đời",
+        "text": "Học đến hệ số công suất, tôi thấy chán. Hôm sau đi ngang bảng đồng hồ vẫn thấy mỗi ngày, tự nhiên đọc được nó đang nói gì. Tối đó tôi học thêm mười trang."
+      },
+      {
+        "title": "Bàn giao ca",
+        "text": "Tôi viết giấy bàn giao như viết cho người chưa ngủ đủ. Câu ngắn, việc còn dở để lên đầu. Vì người nhận ca đêm đúng là chưa ngủ đủ."
+      },
+      {
+        "title": "Hôm tâm trạng xấu",
+        "text": "Hôm nào cãi nhau ở nhà, tôi báo với tổ một tiếng: 'Hôm nay tôi hơi lơ đãng.' Nói ra thì mọi người để mắt giúp. Giấu thì chỉ có mình tôi biết."
+      },
+      {
+        "title": "Chỉ lại cho người khác",
+        "text": "Tôi từng chỉ Tú một việc trong hai phút, xong tưởng là xong. Hôm sau tôi nhờ Tú kể lại cho mình nghe, hóa ra tôi quên nói một nửa. Lỗi của người chỉ."
+      },
+      {
+        "title": "Bút dự phòng",
+        "text": "Mang hai cây bút. Một cây để viết, một cây để người khác mượn rồi không trả."
+      }
+    ]
+  },
+  {
+    "name": "Tanaka",
+    "role": "Kỹ sư hướng dẫn, senpai",
+    "tips": [
+      {
+        "title": "Đơn vị là manh mối",
+        "text": "Hồi đi thi, tôi quên sạch một công thức và ngồi ghép đơn vị cho đến khi ra đúng oát. Từ đó, trước khi tính tôi luôn viết đơn vị của đáp án ra góc giấy."
+      },
+      {
+        "title": "Hỏi kèm phần đã thử",
+        "text": "Câu 'em không hiểu bài này' làm tôi phải đoán. Câu 'em ra 48, sách ra 83, em nghi chỗ căn 3' thì tôi trả lời được ngay, mà thường em cũng tự trả lời xong rồi."
+      },
+      {
+        "title": "Vẽ lại hình của sách",
+        "text": "Tôi từng tin mình hiểu mạch tương đương của máy biến áp, cho đến khi gập sách và vẽ ra một thứ giống cái giá phơi đồ. Hình nào tự vẽ lại được thì hãy coi là đã học."
+      },
+      {
+        "title": "Ước lượng trước",
+        "text": "Trước khi bấm máy, hãy đoán đáp án cỡ mười, trăm hay nghìn. Tôi từng tự tin nộp bài với một động cơ nhỏ mạnh ngang nhà máy điện, thầy giáo khoanh đỏ và ghi: 'Chúc mừng'."
+      },
+      {
+        "title": "Ba cột sổ lỗi",
+        "text": "Sổ lỗi của tôi có ba cột: không biết, biết mà nhầm, đọc sót đề. Tôi cứ nghĩ mình yếu lý thuyết, đếm ra mới thấy cột thứ ba dài nhất."
+      },
+      {
+        "title": "Giữ lời giải dở",
+        "text": "Đừng tẩy lời giải sai, chỉ gạch một đường. Tôi hướng dẫn được người khác phần lớn nhờ mấy trang gạch ấy, vì chúng cho tôi nhớ ngày xưa mình đã hiểu nhầm thế nào."
+      },
+      {
+        "title": "法規 không phải để thuộc lòng",
+        "text": "Tôi trượt 法規 lần đầu vì học như học thơ. Lần sau, với mỗi điều khoản tôi tự hỏi người viết đang lo chuyện gì xảy ra, và các con số bỗng dễ nhớ hơn hẳn."
+      },
+      {
+        "title": "Báo tin xấu sớm",
+        "text": "Năm thứ hai, tôi giữ một lỗi trong bản tính suốt hai ngày để tự sửa cho đẹp. Mori-san chỉ hỏi: 'Hai ngày đó ai đang dùng con số này?' Tôi không trả lời được."
+      },
+      {
+        "title": "Hai cuốn sách là đủ",
+        "text": "Kệ tôi từng có bảy cuốn luyện thi, cuốn nào cũng sạch bong từ chương ba trở đi. Năm tôi đỗ là năm chỉ dùng một cuốn lý thuyết và một cuốn đề cũ, cả hai đều rách gáy."
+      },
+      {
+        "title": "Giải thích không dùng thuật ngữ",
+        "text": "Con gái tôi hỏi điện ba pha là gì, tôi nói một phút thì con bé bỏ đi xem hoạt hình. Tôi mất một tuần tìm cách kể lại bằng ba người thay nhau đẩy xích đu, và chính tôi hiểu thêm."
+      },
+      {
+        "title": "Dừng đúng lúc",
+        "text": "Kẹt quá hai mươi phút, tôi ghi lại chỗ kẹt rồi chuyển sang câu khác. Có bài tôi nghĩ ra lúc đang gội đầu, phải chạy ra viết lên gương mờ hơi nước."
+      },
+      {
+        "title": "Senpai cũng tra sách",
+        "text": "Em sẽ thấy tôi mở sách trước mặt em, và tôi cố ý không giấu. Người hướng dẫn tôi ngày trước cũng làm vậy, nhờ thế tôi mới dám thừa nhận mình quên."
+      }
+    ]
+  },
+  {
+    "name": "Mori",
+    "role": "Tổ trưởng",
+    "tips": [
+      {
+        "title": "Nhớ tên trước nhớ máy",
+        "text": "Ngày đầu làm tổ trưởng, tôi thuộc hết mã thiết bị mà gọi nhầm tên hai người trong tổ. Một trong hai người ấy gọi tôi là 'Morita-san' suốt tháng để trả đũa."
+      },
+      {
+        "title": "Họp sáng năm phút",
+        "text": "Buổi họp sáng, cứ nói một điều thật là đủ. Có cậu từng nói 'đêm qua con em sốt, em ngủ hai tiếng', và cả tổ tự chia lại việc mà chẳng cần tôi lên tiếng."
+      },
+      {
+        "title": "Khen cho đúng chỗ",
+        "text": "Tôi từng khen 'làm tốt lắm' với tất cả mọi người, đến mức chẳng ai nghe nữa. Giờ tôi nói 'tờ bàn giao hôm qua cháu viết dễ đọc', ngắn vậy mà người ta giữ được cả tuần."
+      },
+      {
+        "title": "Góp ý sau bữa trưa",
+        "text": "Đừng góp ý nhau lúc đang đói. Tôi rút ra điều này sau một trận cãi nhau lúc 11 giờ 50 mà đến 13 giờ không ai nhớ lý do."
+      },
+      {
+        "title": "Người ít nói",
+        "text": "Trong tổ luôn có người chỉ nói khi được hỏi riêng. Suzuki ngày trước như thế; tôi đi cùng ra bãi xe ba hôm liền thì mới được nghe một ý hay nhất năm."
+      },
+      {
+        "title": "Học cùng nhau thứ Tư",
+        "text": "Hồi thi Denken, ba đứa chúng tôi hẹn thứ Tư nào cũng ngồi quán mì giải đề. Đứa sai nhiều nhất trả tiền trứng. Tôi đãi trứng gần hết mùa đông, bù lại tôi đỗ 機械."
+      },
+      {
+        "title": "Kỳ thi trượt",
+        "text": "Lần tôi trượt, tôi giấu cả tổ. Hóa ra ai cũng biết, vì hôm ấy tôi pha trà bằng nước lạnh. Cứ kể ra đi, trong phòng này không thiếu người từng trượt."
+      },
+      {
+        "title": "Xin lỗi gọn",
+        "text": "Lỡ sai thì nói sai ở đâu, đang ảnh hưởng ai, cần giúp gì. Có lần tôi xin lỗi dài mười phút, xong sếp hỏi: 'Thế rốt cuộc là chuyện gì?'"
+      },
+      {
+        "title": "Việc nhỏ của người mới",
+        "text": "Tôi từng ghét việc photo tài liệu, cho đến khi nhận ra mình là người duy nhất đọc hết mọi trang. Nửa năm sau, ai cần tìm giấy tờ gì cũng hỏi tôi."
+      },
+      {
+        "title": "Giao cả lý do",
+        "text": "Tôi từng bảo một cậu mới chép lại bảng số liệu mà không nói để làm gì. Cậu ấy chép rất đẹp, bỏ đúng cột tôi cần. Từ đó, giao việc gì tôi cũng kể luôn ai sẽ dùng nó."
+      },
+      {
+        "title": "Về đúng giờ",
+        "text": "Khi tôi còn ngồi lại, cả tổ không ai dám đứng lên. Nên thứ Sáu tôi cầm cặp về trước, đi một vòng quanh nhà máy cho mọi người yên tâm mà về theo."
+      },
+      {
+        "title": "Giữ người, giữ nghề",
+        "text": "Người dạy tôi nghỉ hưu, để lại một hộp bút chì và thói quen hỏi 'ăn cơm chưa' trước khi hỏi công việc. Bút chì tôi dùng hết lâu rồi, câu hỏi thì vẫn còn dùng."
+      }
+    ]
+  },
+  {
+    "name": "Yamamoto",
+    "role": "Trưởng phòng",
+    "tips": [
+      {
+        "title": "Cuốn sổ năm hai mươi ba tuổi",
+        "text": "Tôi vẫn giữ cuốn sổ năm đầu đi làm. Trang nào cũng có dấu hỏi, có trang chỉ có dấu hỏi. Mỗi khi thấy người mới chậm, tôi lại mở nó ra đọc."
+      },
+      {
+        "title": "Bốn môn, nhiều mùa",
+        "text": "Tôi không đỗ cả bốn môn trong một năm. Tôi đi từng môn một, như leo cầu thang có chiếu nghỉ, và chưa từng có ai hỏi tôi leo mất mấy mùa."
+      },
+      {
+        "title": "Câu hỏi của người mới",
+        "text": "Có lần một nhân viên mới hỏi vì sao mẫu báo cáo có một ô không ai điền. Cả phòng im lặng, rồi phát hiện ô đó đã vô nghĩa từ chín năm trước. Hãy hỏi khi mắt bạn còn mới."
+      },
+      {
+        "title": "Đi bộ qua xưởng",
+        "text": "Chiều nào tôi cũng đi một vòng, không mang giấy tờ. Lúc cầm sổ, mọi người báo cáo với tôi. Lúc tay không, họ kể chuyện với tôi."
+      },
+      {
+        "title": "Im lặng trong phòng họp",
+        "text": "Hồi trẻ, tôi tưởng im lặng nghĩa là đồng ý. Một dự án chậm hai tháng dạy tôi rằng im lặng đôi khi là 'tôi thấy không ổn nhưng chưa biết nói thế nào'. Giờ họp xong, tôi thường nán lại hỏi riêng một người."
+      },
+      {
+        "title": "Tấm bằng trên tường",
+        "text": "Ngày nhận chứng chỉ, tôi treo ngay lên tường. Hôm sau vẫn có câu tôi không trả lời được, và tấm bằng thì không nhắc bài."
+      },
+      {
+        "title": "Bản nháp thứ ba",
+        "text": "Trưởng phòng cũ trả báo cáo của tôi hai lần, chỉ ghi: 'Người đọc là ai?' Bản thứ ba ngắn bằng nửa bản đầu, và được duyệt trước khi trà nguội."
+      },
+      {
+        "title": "Lời hứa nhỏ",
+        "text": "Tôi từng nói 'để tôi xem lại' với một kỹ thuật viên rồi quên mất. Nửa năm sau người ấy không đề xuất gì nữa. Từ đó, hứa việc gì tôi ghi ngay trước mặt người nghe."
+      },
+      {
+        "title": "Đọc sách cũ",
+        "text": "Mỗi năm tôi đọc lại vài chương của cuốn 理論 thời đi thi. Sách không đổi chữ nào, vậy mà năm nào tôi cũng gặp một câu tưởng như mới in."
+      },
+      {
+        "title": "Khi bị điều chuyển",
+        "text": "Năm ba mươi lăm tuổi, tôi bị chuyển sang bộ phận mình không chọn và giận suốt một mùa hè. Những người quen ở đó về sau lại giúp tôi nhiều nhất. Tôi không bảo bạn phải vui, chỉ khuyên bạn nhớ tên họ."
+      },
+      {
+        "title": "Để người khác làm chậm",
+        "text": "Khó nhất khi dạy người là khoanh tay đứng nhìn họ nghĩ. Tôi thường đếm thầm đến ba mươi trước khi mở miệng, và nhiều lần đến hai mươi thì họ đã tự tìm ra."
+      },
+      {
+        "title": "Chỗ ngồi cạnh cửa sổ",
+        "text": "Rồi sẽ có ngày bạn ngồi chỗ của tôi, và có người mới đứng trước bàn, tay cầm sổ, giọng hơi run. Hãy mời họ ngồi trước đã. Ngày xưa không ai mời tôi, nên tôi nhớ mãi."
+      }
+    ]
+  }
+]

@@ -1,0 +1,499 @@
+.st-pane {
+  --st-green: #075b45;
+  --st-ink: #17372f;
+  --st-muted: #5a6f67;
+  --st-bg: #eeeee9;
+  --st-card: #fffefa;
+  --st-line: #d6d6cb;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--st-bg);
+  color: var(--st-ink);
+}
+
+.st-pane *,
+.st-pane *::before,
+.st-pane *::after {
+  box-sizing: border-box;
+}
+
+.st-pane .st-scroll {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overflow-anchor: none;
+  scroll-behavior: auto;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.st-pane .st-scroll:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--st-green);
+}
+
+.st-pane .st-book {
+  position: relative;
+}
+
+.st-pane .st-row {
+  position: absolute;
+  left: 0;
+}
+
+.st-pane .st-page {
+  position: absolute;
+  top: 0;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(23 55 47 / 8%), 0 3px 14px rgb(23 55 47 / 12%);
+}
+
+.st-pane .st-sheet {
+  position: absolute;
+  overflow: hidden;
+  contain: layout paint style;
+}
+
+.st-pane .st-canvas,
+.st-pane .st-text {
+  position: absolute;
+  inset: 0;
+}
+
+.st-pane .st-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.st-pane .st-folio {
+  position: absolute;
+  top: 100%;
+  height: 30px;
+  padding-top: 6px;
+  color: var(--st-ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+  user-select: none;
+}
+
+.st-pane .st-folio span {
+  color: var(--st-muted);
+}
+
+.st-pane .st-page-error {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--st-card);
+  font-size: 14px;
+}
+
+/* ---------- Lớp chữ của PDF.js 5 ---------- */
+
+.st-pane .textLayer {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+  color-scheme: only light;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-align: initial;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+}
+
+.st-pane .textLayer[data-main-rotation="90"] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.st-pane .textLayer[data-main-rotation="180"] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.st-pane .textLayer[data-main-rotation="270"] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.st-pane .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.st-pane .textLayer > :not(.markedContent, .endOfContent),
+.st-pane .textLayer .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.st-pane .textLayer .markedContent {
+  display: contents;
+}
+
+.st-pane .textLayer span[role="img"] {
+  cursor: default;
+  user-select: none;
+}
+
+.st-pane .textLayer ::selection {
+  background: rgb(7 91 69 / 28%);
+  color: transparent;
+}
+
+.st-pane .textLayer br::selection {
+  background: transparent;
+}
+
+.st-pane .textLayer .endOfContent {
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  display: block;
+  cursor: default;
+  user-select: none;
+}
+
+.st-pane .textLayer.selecting .endOfContent {
+  top: 0;
+}
+
+/* ---------- Vùng đánh dấu ---------- */
+
+.st-pane .st-highlight,
+.st-pane .st-hit,
+.st-pane .st-draft {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.st-pane .st-highlight {
+  border-radius: 2px;
+  background: rgb(255 226 110 / 45%);
+  mix-blend-mode: multiply;
+}
+
+.st-pane .st-highlight.is-active {
+  background: rgb(255 208 56 / 60%);
+  outline: 2px solid var(--st-green);
+  outline-offset: 2px;
+}
+
+.st-pane .st-hit {
+  border-radius: 2px;
+  background: rgb(120 205 170 / 50%);
+  mix-blend-mode: multiply;
+}
+
+.st-pane .st-hit.is-active {
+  background: rgb(255 168 72 / 65%);
+  outline: 2px solid #b45a08;
+}
+
+.st-pane .st-draft {
+  z-index: 2;
+  border: 2px solid var(--st-green);
+  background: rgb(7 91 69 / 10%);
+}
+
+.st-pane.st-boxing .st-page {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.st-pane.st-boxing .st-text {
+  pointer-events: none;
+}
+
+/* ---------- Dấu ghi chú bên lề ---------- */
+
+.st-pane .st-rail {
+  position: sticky;
+  z-index: 4;
+  width: 26px;
+  height: 0;
+}
+
+.st-pane .st-marker {
+  position: absolute;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--st-green);
+  border-radius: 8px;
+  background: var(--st-card);
+  color: var(--st-green);
+  font: 700 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.st-pane .st-marker[data-mark="?"] {
+  border-color: #9a6700;
+  color: #7a5200;
+}
+
+.st-pane .st-marker[data-mark="!"] {
+  border-color: #a03a22;
+  color: #a03a22;
+}
+
+.st-pane .st-marker.is-loose {
+  border-style: dotted;
+  border-width: 2px;
+  background: var(--st-bg);
+}
+
+.st-pane .st-marker:hover,
+.st-pane .st-marker:focus-visible {
+  z-index: 2;
+}
+
+.st-pane .st-marker.is-active {
+  z-index: 1;
+  background: var(--st-green);
+  border-color: var(--st-green);
+  color: #fff;
+}
+
+.st-pane .st-tip {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 8px);
+  display: none;
+  width: max-content;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--st-ink);
+  color: #fff;
+  font: 500 13px/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+  text-align: left;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.st-pane .st-tip small {
+  display: block;
+  color: #cfe0d8;
+  font-size: 12px;
+}
+
+.st-pane .st-marker:hover .st-tip,
+.st-pane .st-marker:focus-visible .st-tip {
+  display: block;
+}
+
+/* ---------- Tìm chữ ---------- */
+
+.st-pane .st-find-open,
+.st-pane .st-find {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--st-line);
+  border-radius: 9px;
+  background: var(--st-card);
+  color: var(--st-green);
+  box-shadow: 0 2px 8px rgb(23 55 47 / 12%);
+}
+
+/* Nút nhỏ nằm gọn trong lề phải, cạnh thanh cuộn. Chữ "Tìm chữ" vẫn còn cho trình đọc màn hình. */
+.st-pane .st-find-open {
+  top: auto;
+  right: 20px;
+  bottom: 12px;
+  left: auto;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  box-shadow: none;
+  font-size: 0;
+  cursor: pointer;
+}
+
+.st-pane .st-find-open:hover {
+  border-color: var(--st-green);
+}
+
+.st-pane .st-find {
+  gap: 4px;
+  max-width: calc(100% - 36px);
+  padding: 4px 5px 4px 10px;
+}
+
+.st-pane .st-find > svg {
+  flex: none;
+}
+
+.st-pane .st-find input {
+  flex: 1 1 170px;
+  width: 170px;
+  min-width: 60px;
+  height: 28px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--st-ink);
+  font: 400 14px/1.4 system-ui, sans-serif;
+}
+
+.st-pane .st-find-status {
+  flex: 0 1 auto;
+  overflow: hidden;
+  color: var(--st-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-pane .st-find button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--st-green);
+  cursor: pointer;
+}
+
+.st-pane .st-find button:hover:not(:disabled) {
+  background: #e4ede5;
+}
+
+.st-pane .st-find button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* ---------- Trạng thái, che sách ---------- */
+
+.st-pane .st-state,
+.st-pane .st-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: var(--st-bg);
+  color: var(--st-ink);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Mở lại sách còn sẵn chỉ mất một nhịp: đừng nháy dòng "Đang mở sách…". */
+.st-pane .st-state[role="status"] {
+  animation: st-appear 0.12s 0.15s both;
+}
+
+.st-pane .st-cover {
+  z-index: 8;
+}
+
+.st-pane .st-cover svg {
+  color: var(--st-green);
+}
+
+.st-pane .st-state p,
+.st-pane .st-cover p {
+  max-width: 42ch;
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.st-pane .st-cover p {
+  color: var(--st-muted);
+}
+
+.st-pane .st-state button,
+.st-pane .st-page-error button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--st-green);
+  color: #fff;
+  font: 600 14px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.st-pane .st-spinner {
+  width: 26px;
+  height: 26px;
+  border: 3px solid #c9d6cd;
+  border-top-color: var(--st-green);
+  border-radius: 50%;
+  animation: st-spin 0.8s linear infinite;
+}
+
+.st-pane button:focus-visible,
+.st-pane .st-find input:focus-visible {
+  outline: 2px solid var(--st-green);
+  outline-offset: 2px;
+}
+
+@keyframes st-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes st-appear {
+  from { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-pane .st-spinner { animation-duration: 3s; }
+}
+
+.st-pane .st-drawing{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:24px;background:#eff5f0;color:#075b45;font-size:13px;pointer-events:none;white-space:nowrap;animation:st-appear .2s .4s both}
+.st-pane .st-drawing .st-spinner{width:14px;height:14px}

@@ -390,6 +390,12 @@ export interface AnhTrang extends OpResult {
 
 /** Cầu nối được preload gắn vào window.denken. */
 export interface DenkenBridge {
+  soTay?: {
+    read(dir:string,file:string,start?:number,end?:number):Promise<{size:number;stamp:string;bytes?:Uint8Array}>;
+    chrome(dir:string,book:string,jp:number,vi:number):Promise<OpResult>;
+    load():Promise<string>;
+    save(text:string,exportCopy?:boolean):Promise<OpResult>;
+  };
   load(): Promise<AppData>;
   save(data: AppData): Promise<OpResult>;
   info(): Promise<StoreInfo>;

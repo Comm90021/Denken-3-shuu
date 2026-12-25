@@ -1,3 +1,5 @@
+import { openDesk } from "../components/sotay/Host";
+import { platform } from "../platform";
 /** Màn "Học sách": bản đồ đường đi theo chương, bấm một buổi để mở chi tiết. */
 import { ChevronDown, ChevronRight, Flame, Library, Star, Trophy, Check } from "lucide-react";
 import MarkdownIt from "markdown-it";
@@ -100,12 +102,16 @@ export default function HocSach({ store }: { store: Store }) {
             );
           })}
         </div>
+        {platform.soTay && <button className="btn primary st-launch" onClick={()=>openDesk({resume:true,panel:"notes"})}>Sổ tay</button>}
         <button className="btn" onClick={() => moBaiGiang("")}>
           <Library size={16} /> {t("Bài giảng")}
         </button>
       </div>
 
       <div className="hs-gap">
+        {platform.soTay && <button type="button" className="hs-gap-dau st-mentors" data-action="mentors" onClick={()=>openDesk({resume:true,panel:"mentors"})}>
+          <ChevronRight size={16}/> Lời thầy dặn
+        </button>}
         <button className="hs-gap-dau" onClick={() => setHuongDan(!huongDan)}>
           {huongDan ? <ChevronDown size={16} /> : <ChevronRight size={16} />} {t("Cách học một buổi")}
         </button>

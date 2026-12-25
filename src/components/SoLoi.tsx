@@ -1,3 +1,5 @@
+import { openDesk } from "./sotay/Host";
+import { platform } from "../platform";
 import { useRef, useState } from "react";
 import { coDapAn } from "./ChonDapAn";
 import { itemById, subjectName } from "../lib/catalog";
@@ -134,6 +136,7 @@ export function SoLoi({ store, lamLai }: { store: Store; lamLai(cau: CatalogItem
             const r = await moTrongApp(data.settings.thuMucSach || HOC.sach.thuMuc, m.sach!, m.trang!, m.maBuoi);
             bao(r.ok ? "" : r.error || t("Không mở được sách."));
           }}>{t("Mở trang")}</button>}
+          {platform.soTay && m.sach && m.trang && <button className="btn sm" onClick={()=>openDesk({ma:m.maBuoi,book:m.sach!.split("_")[0],lang:m.sach!.includes("_VI")?"vi":"jp",page:m.trang,errorId:m.id,panel:"notes"})}>Sổ tay</button>}
           {(cau || dang) && <button className="btn sm primary" onClick={() => cau ? lamLai(cau) :
             diToi({ tab: "luyenTinh", dang: m.dangId })}>{t("Làm lại")}</button>}
           <button className="btn sm" onClick={() => store.danhDauDaSua(m.id, !m.daSua)}>{m.daSua ? t("Mở lại") : t("Đã chữa")}</button>

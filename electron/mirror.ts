@@ -95,6 +95,7 @@ export async function exportZip(target: string): Promise<{ bytes: number }> {
     });
 
     zip.pipe(out);
+    zip.file(path.join(path.dirname(paths.file), "so-tay.json"), { name: "so-tay.json" });
     zip.file(paths.file, { name: "data.json" });
     zip.directory(attachmentsDir(), "attachments");
     zip.directory(paths.backupDir, "backups");

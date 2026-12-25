@@ -1,3 +1,4 @@
+import { DeskHost } from "./components/sotay/Host";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import {
@@ -167,12 +168,32 @@ export default function App() {
     [store.data],
   );
 
+  const [slowStart, setSlowStart] = useState(false);
+  useEffect(() => {
+    if (!store.loading) return;
+    setSlowStart(false);
+    const timer = setTimeout(() => setSlowStart(true), 15000);
+    return () => clearTimeout(timer);
+  }, [store.loading]);
+
+  if (!store.loading && !store.data && store.error) {
+    return (
+      <div className="loading" role="alert">
+        <div style={{maxWidth:520, padding:24, overflowWrap:"anywhere"}}>
+          <h2>Chưa đọc được dữ liệu học</h2>
+          <p>{store.error}</p>
+          <button type="button" className="btn primary" data-action="retry-start" onClick={()=>void store.reload()}>Thử lại</button>
+        </div>
+      </div>
+    );
+  }
   if (store.loading || !store.data || !view) {
     return (
       <div className="loading">
         <div>
           <div className="spinner" />
           {t("Đang mở sổ ôn thi…")}
+            {slowStart && <p><button type="button" className="btn" onClick={()=>window.location.reload()}>Đợi lâu quá? Tải lại</button></p>}
         </div>
       </div>
     );
@@ -332,6 +353,7 @@ export default function App() {
       <DongHoNoi store={store} />
       <BaiGiangHost store={store} />
       <DocNhanh store={store} />
+      <DeskHost store={store} />
       <VuiHost store={store} />
 
       {showAbout && <About onClose={() => setShowAbout(false)} />}

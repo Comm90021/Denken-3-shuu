@@ -163,6 +163,7 @@ export interface Platform {
 
   /* --- v7: sách PDF (xem DenkenBridge.moSach) --- */
   moSach(thuMuc: string, file: string, trang: number): Promise<OpResult>;
+  soTay?: import("../lib/types").DenkenBridge["soTay"];
   docTrang?: import("../lib/types").DenkenBridge["docTrang"];
   kiemSach(thuMuc: string, files: string[]): Promise<Record<string, boolean>>;
   chonThuMucSach(): Promise<OpResult & { dir?: string }>;

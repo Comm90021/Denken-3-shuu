@@ -1,3 +1,4 @@
+import { openDesk } from "../sotay/Host";
 /** Bảng chi tiết một buổi học, tự đánh giá và đồng hồ. */
 import {
   BookOpen, Check, CheckCircle2, ExternalLink, Flame, LifeBuoy, Pause, Play, RotateCcw, ThumbsDown, ThumbsUp, X,
@@ -145,6 +146,10 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
 
       <section className="hs-khoi">
         <div className="hs-khoi-ten hs-chang">{t("Học").toUpperCase()} {phut[0]}'</div>
+          {platform.soTay && <div className="hs-sotay" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+            <button className="btn sm primary st-read" onClick={()=>openDesk({ma,resume:true})}><BookOpen size={14}/>Đọc song ngữ</button>
+            {ma==="K01"&&<button className="btn sm st-k01" onClick={()=>openDesk({ma,panel:"lesson"})}>Ngoài đời và vì sao</button>}
+          </div>}
         <div className="btn-row">
           <button className="btn sm" onClick={() => moSach("jp", b.trangJp[0])}>
             <BookOpen size={14} /> {t2("Mở sách JP tr. {a}–{b}", { a: b.trangJp[0], b: b.trangJp[1] })}
@@ -190,7 +195,8 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
 
       <section className="hs-khoi">
         <div className="hs-khoi-ten hs-chang">{t("Làm").toUpperCase()} {phut[1]}'</div>
-        {b.vidu.length > 0 && <HangTrang nhan={t("例題")} ds={b.vidu} mo={(tr) => moSach("jp", tr)} />}
+        {platform.soTay && ma==="K01" && <button type="button" className="btn sm" onClick={()=>openDesk({ma,page:37})}>Ví dụ 3 · tr. 37</button>}
+        {b.vidu.length > 0 && <HangTrang nhan={t("例題")} ds={platform.soTay&&ma==="K02"?b.vidu.filter(v=>v.trang!==37):b.vidu} mo={(tr) => moSach("jp", tr)} />}
         {b.luyenTap.length > 0 && <HangTrang nhan={t("練習問題")} ds={b.luyenTap} mo={(tr) => moSach("jp", tr)} />}
         {b.deNghi.length > 0 && (
           <>

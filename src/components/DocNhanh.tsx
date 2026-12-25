@@ -1,3 +1,4 @@
+import { openDesk } from "./sotay/Host";
 import { useEffect, useRef, useState } from "react";
 import { GhiTrang } from "./SoLoi";
 import type { Store } from "../state/useStore";
@@ -195,6 +196,7 @@ function DocTrang({d,go,close,back,store}:{
           onClick={() => go({...d,file:vi?mon.jp:mon.vn,trang:dich[0]})}>
           {vi?"JP":"VI"} · {!vi && buoi?.trangViUoc ? "~" : ""}{dich[0]}
         </button>}
+        {platform.soTay && <button className="st-dual" onClick={()=>openDesk({ma:d.ma,book:d.file.split("_")[0],lang:vi?"vi":"jp",page:d.trang,dual:true})}>Đối chiếu</button>}
         <GhiTrang key={JSON.stringify([d.file,d.trang,d.ma])} store={store} trang={{ sach: d.file, trang: d.trang, maBuoi: d.ma }} />
         <span className="dn-space"/>
         {d.ma && <button className={daGhim?"dn-mark":""} aria-pressed={daGhim}

@@ -41,6 +41,12 @@ const bridge: DenkenBridge = {
 
   moSach: (thuMuc: string, file: string, trang: number) =>
     ipcRenderer.invoke("sach:mo", thuMuc, file, trang),
+  soTay: process.platform === "win32" ? {
+    read:(dir,file,start,end)=>ipcRenderer.invoke("st:read",dir,file,start,end),
+    chrome:(dir,book,jp,vi)=>ipcRenderer.invoke("st:chrome",dir,book,jp,vi),
+    load:()=>ipcRenderer.invoke("st:load"),
+    save:(body,copy)=>ipcRenderer.invoke("st:save",body,copy),
+  } : undefined,
   docTrang: process.platform === "win32"
     ? (dir, file, page, width) => ipcRenderer.invoke("sach:trang", dir, file, page, width)
     : undefined,

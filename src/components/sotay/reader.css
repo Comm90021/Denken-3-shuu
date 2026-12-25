@@ -1,0 +1,52 @@
+.st-desk {position:fixed;inset:0;display:flex;flex-direction:column;z-index:99990;background:#fcfbf6;color:#17372f;isolation:isolate;font:14px/1.5 "Segoe UI",sans-serif;color-scheme:light;text-align:left;user-select:text}
+.st-desk *{box-sizing:border-box}
+.st-desk button{cursor:pointer}
+.st-desk button:disabled{cursor:default}
+.st-desk :focus-visible{outline:2px solid #238469;outline-offset:1px}
+.st-wait{align-items:center;justify-content:center;gap:14px}
+.st-body{flex:1;min-height:0;min-width:0;display:grid;grid-template-rows:minmax(0,1fr);background:#ebece7}
+.st-column{min-width:0;min-height:0;position:relative;overflow:hidden}
+.st-divider{grid-row:1;grid-column:2;cursor:col-resize;position:relative;touch-action:none;background:#e2e7e1}
+.st-divider::after{content:"";position:absolute;left:3px;top:calc(50% - 22px);width:3px;height:44px;border-radius:2px;background:#a0b7ab}
+.st-divider:hover::after{background:#075b45}
+.st-side{grid-row:1;grid-column:3;display:flex;flex-direction:column;background:#fcfbf6;min-height:0;min-width:0}
+.st-side>header,.st-foot,.st-pop,.st-list .st-row,.st-tabs{display:flex;align-items:center;gap:10px}
+.st-side>header{justify-content:space-between;padding:6px 12px 6px 18px;min-height:42px;font-weight:650;color:#075b45;border-bottom:1px solid #d8dfd6}
+.st-side>header button,.st-foot button,.st-pop button,.st-list button,.st-wait button,.st-list label.st-row {display:inline-flex;align-items:center;justify-content:center;gap:6px;background:transparent;font:inherit;color:#075b45;border:none;padding:5px 8px;border-radius:6px;cursor:pointer}
+.st-inside{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.st-foot{flex:none;min-height:35px;padding:4px 18px;font-size:12px;gap:18px;color:#47665c;border-top:1px solid #cbd6cd}
+.st-foot b{color:#075b45}
+.st-foot [data-action=review]{font-weight:650;background:#e5ede6;white-space:nowrap}
+.st-foot>span:not(.st-status){text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:28vw}
+.st-status{margin-left:auto}
+.st-status button{color:#972e1a}
+.st-pop{position:absolute;z-index:40;bottom:53px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;font-size:14px;border:1px solid #b2c4b8;border-radius:12px;background:#fffef8;box-shadow:0 7px 28px #0e432a2a;padding:10px 14px;gap:8px}
+.st-pop button{background:#e3efe5;padding:6px 12px;font-weight:600}
+.st-pop [data-mark]{background:#fff1bc;color:#663607}
+.st-pop span{max-width:50vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-list{padding:16px 20px}
+.st-list h2,.st-list h3{font-weight:650;margin:10px 0}
+.st-list h2{font-size:19px}
+.st-list h3{font-size:16px;margin-top:22px}
+.st-list p{margin:8px 0 14px}
+.st-tabs{flex-wrap:wrap;margin:8px 0 16px;gap:4px}
+.st-tabs button{border:1px solid #cbdbcf}
+.st-list .st-row,.st-list label.st-row{display:flex;justify-content:flex-start;width:100%;padding:12px 8px;gap:12px;text-align:left;border-bottom:1px solid #dfe6dc}
+.st-row small{margin-left:auto}
+.st-row[aria-current=true],.st-list button[aria-pressed=true],.st-side>header button:hover,.st-list button:hover,.st-list label.st-row:hover,.st-foot button:hover,.st-pop button:hover{background:#e3efe5}
+.st-list .st-short{padding-left:50px;font-size:13px;text-decoration:underline}
+
+
+.st-waiting{padding:24px;text-align:center;color:#466157}
+.st-advice .mentor-root,.st-advice-bar{width:min(850px,100%);margin:0 auto}
+.st-advice .mentor-root{padding:24px 24px 68px}
+.st-advice-bar{display:flex;align-items:center;gap:12px;border-bottom:1px solid #d8dfd6;padding:10px 22px;font-size:13px;color:#52695f}
+.st-advice-bar button{display:inline-flex;gap:8px;align-items:center;background:transparent;border:0;color:#075b45;font:600 14px/1.4 "Segoe UI",sans-serif;padding:6px 4px}
+.st-advice-bar button:hover{text-decoration:underline}
+.st-advice .mentor-step-name{font-weight:600}
+.st-advice .mentor-job{margin-top:3px;font-size:12px;color:#52695f;line-height:1.35;white-space:normal}
+.st-advice .mentor-step-button{border-radius:14px}
+.st-advice .mentor-step-button[aria-pressed=true] .mentor-job{color:inherit}
+.st-advice .mentor-step-button .mentor-portrait{width:68px;height:68px}
+.st-advice .mentor-head{margin-bottom:24px}
+.st-advice .mentor-root .mentor-title{font-size:28px}

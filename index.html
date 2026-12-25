@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:5173 https://api.github.com https://oauth2.googleapis.com https://www.googleapis.com; form-action 'none'; base-uri 'none'"
+      content="default-src 'self'; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws://localhost:5173 https://api.github.com https://oauth2.googleapis.com https://www.googleapis.com; form-action 'none'; base-uri 'none'"
     />
     <meta
       name="viewport"
@@ -13,7 +13,11 @@
     <title>電験三種 — Sổ ôn thi</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div style="min-height:100vh;background:#fcfbf6;color:#075b45;display:grid;place-items:center;font:16px system-ui">
+        <div><strong>Denken 3-shuu</strong><p>Đang mở sổ ôn thi…</p><a style="color:inherit" href="">Tải lại</a></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

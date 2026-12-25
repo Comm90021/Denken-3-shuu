@@ -10,6 +10,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, shell } from "electron";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import { pathToFileURL } from "node:url";
+import { registerNotebook } from "./so-tay";
 import { docTrang, dungDocNhanh } from "./doc-nhanh";
 import { sach } from "../src/data/hoc/hoc.json";
 
@@ -100,7 +101,21 @@ function createWindow(): void {
   if (isDev) {
     void mainWindow.loadURL(DEV_URL);
   } else {
-    void mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
+    const win = mainWindow;
+    const loadUi = async (): Promise<void> => {
+      try { await win.loadFile(path.join(__dirname, "../renderer/index.html")); }
+      catch (error) {
+        if (win.isDestroyed()) return;
+        const result = await dialog.showMessageBox({
+          type:"error", title:"Denken 3-shuu", message:"Không mở được giao diện. Kiểm tra thư mục cài đặt.",
+          detail:String(error), buttons:["Thử lại","Đóng"], defaultId:0, cancelId:1,
+        });
+        if (win.isDestroyed()) return;
+        if (result.response===0) void loadUi();
+        else win.close();
+      }
+    };
+    void loadUi();
   }
 
   mainWindow.on("closed", () => {
@@ -287,6 +302,7 @@ function stamp(): string {
 
 function registerHandlers(): void {
   let thuMucDaChon = sach.thuMuc;
+  registerNotebook(e=>e.sender===mainWindow?.webContents && e.senderFrame===e.sender.mainFrame,()=>thuMucDaChon);
   ipcMain.handle("store:load", async (): Promise<AppData> => {
     const data = await load();
     thuMucDaChon = data.settings.thuMucSach?.trim() || sach.thuMuc;
