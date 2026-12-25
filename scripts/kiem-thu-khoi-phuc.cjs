@@ -139,9 +139,9 @@ async function run(w){
  await ready("jp",256);await ready("vi",253);
  const synced=()=>js(Q("[data-action=sync]")+'.getAttribute("aria-pressed")==="true"');
  if(!await synced())await action("sync");
- await action("settings");await action("mode-jp");await ready("jp",256);
+ await action("mode-jp");await ready("jp",256);
  assert.equal(await js('document.querySelectorAll(".st-pane").length'),1);
- await action("settings");await action("mode-vi");await ready("vi",253);
+ await action("mode-vi");await ready("vi",253);
  assert.equal(await js("!!"+Q('.st-pane[data-lang="jp"]')),false);await foot("JP 256 ↔ VI 253");
  await action("mode-dual");await ready("jp",256);await ready("vi",253);
  await action("sync");assert.equal(await synced(),false);

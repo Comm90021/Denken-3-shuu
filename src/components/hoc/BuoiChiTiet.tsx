@@ -16,6 +16,7 @@ import { platform } from "../../platform";
 import { batDau, dung, layDongHo, phutBuoi, tamDung, tiepTuc, useDongHo } from "../../state/useDongHo";
 import type { Store } from "../../state/useStore";
 import { DocTiep, useDongSachKhiRoi } from "../DocNhanh";
+import { CHE_DO, cheDo, DOI_CHO, nhoCheDo } from "../sotay/tien-ich";
 
 const TEN_TT: Record<ItemStatus, string> = {
   todo: "Chưa làm", correct: "Đúng", relearned: "Đã học lại", wrong: "Sai",
@@ -148,7 +149,7 @@ export default function BuoiChiTiet({ store, ma, onDong, onMo }: Props) {
       <section className="hs-khoi">
         <div className="hs-khoi-ten hs-chang">{t("Học").toUpperCase()} {phut[0]}'</div>
           {platform.soTay && <div className="hs-sotay" style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
-            <button className="btn sm primary st-read" onClick={()=>openDesk({ma,resume:true,dual:true})}><BookOpen size={14}/>Đọc song ngữ <small>JP {b.trangJp[0]}–{b.trangJp[1]}{trangVi?` · VI ${b.trangViUoc?"~":""}${trangVi[0]}–${trangVi[1]}`:""}</small></button>
+            <MoSach ma={ma} jp={b.trangJp} vi={trangVi} uoc={b.trangViUoc}/>
             {ma==="K01"&&<button className="btn sm st-k01" onClick={()=>openDesk({ma,panel:"lesson"})}>Ngoài đời và vì sao</button>}
           </div>}
         {!platform.soTay && <div className="btn-row">
@@ -346,3 +347,30 @@ function Chua({ text }: { text: string }) {
   );
 }
 
+/** Một chỗ mở sách, chọn bản Nhật, bản Việt hay cả hai. Nút sáng là lựa chọn lần trước. */
+function MoSach({ ma, jp, vi, uoc }: { ma: string; jp: [number, number]; vi: [number, number] | null; uoc: boolean }) {
+  const [chon, setChon] = useState(cheDo);
+  useEffect(() => {
+    const doi = () => setChon(cheDo());
+    window.addEventListener(DOI_CHO, doi);
+    return () => window.removeEventListener(DOI_CHO, doi);
+  }, []);
+  const trang = {
+    jp: `tr. ${jp[0]}–${jp[1]}`,
+    vi: vi ? `tr. ${uoc ? "~" : ""}${vi[0]}–${vi[1]}` : "",
+    dual: "cạnh nhau",
+  };
+  return (
+    <div className="hs-mo-sach" role="group" aria-label={t("Mở sách")}>
+      <BookOpen size={15} aria-hidden />
+      {CHE_DO.filter((c) => vi || c.id === "jp").map((c) => (
+        <button
+          key={c.id} type="button" className={`btn sm${chon === c.id || !vi ? " primary" : ""}`} data-mo={c.id} title={c.mo}
+          onClick={() => { if (vi) nhoCheDo(c.id); openDesk({ ma, resume: true, mode: c.id }); }}
+        >
+          {c.id === "jp" ? "Bản Nhật" : c.id === "vi" ? "Bản Việt" : "Cả hai"} <small>{trang[c.id]}</small>
+        </button>
+      ))}
+    </div>
+  );
+}

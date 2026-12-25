@@ -11,7 +11,7 @@ const Pane=lazy(()=>import("./Pane"));
 const StudyTools=lazy(()=>import("./StudyTools"));
 const K01=lazy(()=>import("./K01"));
 import Toolbar from "./Toolbar";
-import {hoiGemini,mauDaChon,nhoCho,nhoMau,toanManHinh,type Mau} from "./tien-ich";
+import {hoiGemini,mauDaChon,nhoCheDo,nhoCho,nhoMau,toanManHinh,type Mau} from "./tien-ich";
 const Mentors=lazy(()=>import("./Mentors"));
 const Notebook=lazy(()=>import("./Notebook"));
 const Cards=lazy(()=>import("./Cards"));
@@ -158,7 +158,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     save("last:"+p.ma,fields);
   }
   function resume(ma:string){
-    return startAt({ma,resume:true},{...data,journal:{...data.journal,...visited.current}});
+    return startAt({ma,resume:true,mode:p.mode},{...data,journal:{...data.journal,...visited.current}});
   }
   function restore(next:Frame){
     setFrame(next); setTargets({jp:{...next.pos.jp},vi:{...next.pos.vi}});
@@ -192,7 +192,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
   useEffect(()=>{
     const di=(e:Event)=>{
       const next:Start=(e as CustomEvent).detail||{};
-      const to=init(next,{...data,journal:{...data.journal,...visited.current,last:fields}});
+      const to=init({...next,mode:next.mode??(next.dual?"dual":p.mode)},{...data,journal:{...data.journal,...visited.current,last:fields}});
       remember();
       restore({...to,pos:{...to.pos,zoom:p.zoom,sync:p.sync,split:p.split,side:p.side}});
     };
@@ -209,6 +209,8 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     if(to||manual)setTargets(t=>({...t,...(manual?{[lang]:{...at}}:{}),...(to?{[peer]:to}:{})}));
   }
   function changeMode(mode:Position["mode"]){
+    if(mode===p.mode)return;
+    nhoCheDo(mode);
     let pos={...p,mode};
     if(mode!=="dual"&&mode!==active){
       if(p.sync||p.mode!=="dual")pos[mode]=point(linked(active,p[active]).spot);
@@ -270,6 +272,9 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     if(e.key==="ArrowLeft"&&p.zoom<=100){turn(p[active].page-1);return true}
     if(e.key==="ArrowRight"&&p.zoom<=100){turn(p[active].page+1);return true}
     switch(e.key.toLowerCase()){
+      case "1":changeMode("jp");return true;
+      case "2":changeMode("dual");return true;
+      case "3":changeMode("vi");return true;
       case "n":create("?",true,pick);return true;
       case "s":show("notes");return true;
       case "k":setBox(!box);select(undefined);return true;
@@ -361,7 +366,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
         onClick={()=>{const b=lessons(m.ma)[0];if(b){remember();restore({pos:resume(b.ma),panel:"toc"})}}}>{m.vi}</button>)}</div>
       {Object.entries(data.journal).filter(([k])=>k.startsWith("pin:")).map(([k])=>{
         const ma=k.slice(4);if(!timBuoi(ma))return null;
-        return <button key={k} className="st-row" onClick={()=>{remember();restore({pos:startAt({ma,resume:true},{...data,journal:{["last:"+ma]:data.journal[k]!}}),panel:""})}}>
+        return <button key={k} className="st-row" onClick={()=>{remember();restore({pos:startAt({ma,resume:true,mode:p.mode},{...data,journal:{["last:"+ma]:data.journal[k]!}}),panel:""})}}>
           <Bookmark size={16}/>Đã ghim · {ma}<ChevronRight size={16}/></button>
       })}
       {lessons(book).map(b=><div key={b.ma}>
@@ -419,7 +424,7 @@ function Workspace({start,store,close,initial}:Args&{initial:NotebookData}){
     onPointerDown={e=>e.currentTarget.setPointerCapture(e.pointerId)}
     onPointerMove={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))drag(e.clientX,kind)}}/>;
   const focus=(l:Lang)=>setFrame(f=>f.pos.active===l?f:{...f,pos:{...f.pos,active:l,ma:atPage(f.pos.book,l,f.pos[l],f.pos.ma)}});
-  return <div className="st-desk" data-mau={mau} role="dialog" aria-modal="true" aria-label="Đọc song ngữ" onKeyDown={e=>e.stopPropagation()}>
+  return <div className="st-desk" data-mau={mau} role="dialog" aria-modal="true" aria-label="Đọc sách" onKeyDown={e=>e.stopPropagation()}>
     <Toolbar book={book} ma={p.ma} mode={p.mode} active={active} jp={p.jp.page} vi={p.vi.page} total={count(active)} panel={panel}
       zoom={p.zoom} setZoom={zoom=>setFrame(f=>({...f,pos:{...f.pos,zoom}}))}
       sync={p.sync} toggleSync={()=>{

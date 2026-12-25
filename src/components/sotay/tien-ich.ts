@@ -54,6 +54,24 @@ export function nhoMau(m: Mau) {
   try { localStorage.setItem("soTay.mau", m); } catch { /* không bắt buộc */ }
 }
 
+/** Mở bản Nhật, bản Việt hay cả hai. Nhớ lựa chọn gần nhất cho mọi bài. */
+export type CheDo = "jp" | "vi" | "dual";
+export const CHE_DO: { id: CheDo; ten: string; mo: string }[] = [
+  { id: "jp", ten: "Nhật", mo: "Chỉ đọc bản Nhật" }, { id: "dual", ten: "Cả hai", mo: "Hai bản cạnh nhau" }, { id: "vi", ten: "Việt", mo: "Chỉ đọc bản Việt" },
+];
+export function cheDo(): CheDo {
+  try {
+    const v = localStorage.getItem("soTay.cheDo");
+    return v === "jp" || v === "vi" ? v : "dual";
+  } catch { return "dual"; }
+}
+export function nhoCheDo(m: CheDo) {
+  try {
+    localStorage.setItem("soTay.cheDo", m);
+    window.dispatchEvent(new Event(DOI_CHO));
+  } catch { /* không bắt buộc */ }
+}
+
 export interface ChoDoc { ma: string; book: string; jp: number; vi: number }
 export const DOI_CHO = "denken:cho-song-ngu";
 export function choDoc(): ChoDoc | null {

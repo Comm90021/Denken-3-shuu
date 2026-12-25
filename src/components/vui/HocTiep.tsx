@@ -9,7 +9,7 @@ import type { AppData, ThiThang } from "../../lib/types";
 import { diToi } from "../../lib/vui-bus";
 import { platform } from "../../platform";
 import { openDesk } from "../sotay/Host";
-import { choDoc, DOI_CHO } from "../sotay/tien-ich";
+import { cheDo, choDoc, DOI_CHO } from "../sotay/tien-ich";
 import { DOI_ON, nhoHen, soDenHan } from "../sotay/on-ghi-chu";
 import { TEN_CHANG, useDongHo } from "../../state/useDongHo";
 
@@ -22,8 +22,9 @@ export default function HocTiep({ data, ngay, ky, denHan, quaHan }: {
 }) {
   const dh = useDongHo();
   const [cho, setCho] = useState(choDoc);
+  const [mode, setMode] = useState(cheDo);
   useEffect(() => {
-    const doi = () => setCho(choDoc());
+    const doi = () => { setCho(choDoc()); setMode(cheDo()); };
     window.addEventListener(DOI_CHO, doi);
     return () => window.removeEventListener(DOI_CHO, doi);
   }, []);
@@ -79,7 +80,7 @@ export default function HocTiep({ data, ngay, ky, denHan, quaHan }: {
         </button>
         {platform.soTay && cho && (
           <button type="button" className="vui-hoc-truoc" data-action="doc-tiep" onClick={() => openDesk({ resume: true })}>
-            Đọc tiếp {cho.ma} · <span className="ja">{cho.book}</span> JP {cho.jp} ↔ VI {cho.vi}
+            Đọc tiếp {cho.ma} · <span className="ja">{cho.book}</span> {[mode !== "vi" && `JP ${cho.jp}`, mode !== "jp" && `VI ${cho.vi}`].filter(Boolean).join(" ↔ ")}
           </button>
         )}
         {platform.soTay && !!the && (

@@ -1,6 +1,7 @@
 import {HOC,monSach,timBuoi} from "../../lib/hoc";
 import anchors from "./anchors.json";
 import type {Start} from "./Host";
+import {cheDo} from "./tien-ich";
 import {labelFor,matchSpot,type Lang,type NotebookData,type Pair,type Spot} from "./model";
 
 type Atlas={size:number[];count:number[];pairs:[string,number,number,number,number,boolean][]};
@@ -29,14 +30,19 @@ export function mappings(book:string,manual:Pair[],valid:boolean){
   }
   return [...manual.filter(m=>m.book===book),...base];
 }
+/** Đọc một bản thì bản đó phải là bản đang chọn. */
+export const withMode=(p:Position,mode:Position["mode"]):Position=>mode==="dual"?{...p,mode}:{...p,mode,active:mode};
 export function startAt(start:Start,data:NotebookData):Position{
+  let mode=start.mode??(start.dual?"dual":cheDo());
+  // Đòi đúng một trang của bản kia thì phải mở bản đó.
+  if(mode!=="dual"&&start.lang&&start.page)mode=start.lang;
   if(start.resume){
     const old=data.journal[start.ma?"last:"+start.ma:"last"];
     if(old)try{
       const p=JSON.parse(old) as Position;
       if(atlas(p.book)&&["jp","vi"].includes(p.active)&&["dual","jp","vi"].includes(p.mode)&&typeof p.ma==="string"&&
         p.zoom>=60&&p.zoom<=220&&p.split>=.25&&p.split<=.75&&(p.side===undefined||p.side>=.2&&p.side<=.6)&&[p.jp,p.vi].every(a=>Number.isInteger(a.page)&&a.page>=1&&a.page<=10000&&a.y>=0&&a.y<=1))
-        return start.dual?{...p,mode:"dual"}:p;
+        return withMode(p,mode);
     }catch{/* A broken bookmark must never lock the notebook. */}
   }
   const b=timBuoi(start.ma||"K01")||timBuoi("K01")!;
@@ -50,6 +56,6 @@ export function startAt(start:Start,data:NotebookData):Position{
     const peer=matchSpot(active,pt,mappings(book,data.pairs,true),atlas(book)?.count[active==="jp"?1:0]||10000).spot;
     jp=active==="jp"?pt:peer;vi=active==="vi"?pt:peer;
   }
-  return {book,ma:start.ma||atPage(book,active,{page,y},b.ma),active,mode:"dual",jp,vi,zoom:100,sync:true,split:.5};
+  return withMode({book,ma:start.ma||atPage(book,active,{page,y},b.ma),active,mode,jp,vi,zoom:100,sync:true,split:.5},mode);
 }
 export function point(a:Spot){return {page:a.page,y:Math.min(1,a.y+(a.h||0)/2),stamp:a.stamp}}

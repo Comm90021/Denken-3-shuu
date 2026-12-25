@@ -115,3 +115,5 @@
 }
 /* Ngăn kéo buổi đang mở: nhấc đồng hồ nổi lên trên thanh nút đáy ngăn kéo. */
 body:has(.hs-ngankeo) .hs-dongho { bottom: 96px; }
+.hs-mo-sach { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hs-mo-sach small { font-weight: 400; opacity: .8; }

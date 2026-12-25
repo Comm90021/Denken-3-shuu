@@ -77,6 +77,8 @@
 .stt-root .stt-btn:disabled { opacity: 0.35; cursor: default; }
 .stt-root .stt-btn[aria-pressed='true'],
 .stt-root .stt-btn[aria-expanded='true'] { background: var(--stt-wash); color: var(--stt-green); }
+.stt-che-do { display: flex; flex: none; padding: 2px; gap: 1px; border: 1px solid var(--stt-line); border-radius: 9px; }
+.stt-root .stt-che-do .stt-btn { height: 26px; padding: 0 9px; font-size: 12.5px; }
 .stt-root .stt-notes { color: var(--stt-green); font-weight: 600; }
 .stt-root button:focus-visible,
 .stt-root input:focus-visible { outline: 2px solid var(--stt-amber); outline-offset: 1px; }

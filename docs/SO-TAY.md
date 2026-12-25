@@ -1,8 +1,8 @@
-# Denken 3-shuu · Sổ tay 1.27.0-rieng.1
+# Denken 3-shuu · Sổ tay 1.28.0-rieng.1
 
 ## Bắt đầu trong một buổi học
 
-1. Vào **Học sách → Máy điện → K25 → Đọc song ngữ**. Hai sách mở cạnh nhau ngay. Nhập 256 rồi Enter ở bản Nhật. Muốn đọc một bản cho rộng thì chọn **⋯ → Phóng rộng bản Nhật / Việt**, bấm **Song ngữ** để về hai bản. Biểu tượng mắt xích bật hoặc tắt cuộn đồng bộ. **⋯ → Căn lại hai bản** căn theo sách đang chọn. Bản Việt sẽ chuyển từ trang 252 sang 253 khi cuộn từ cường độ sáng xuống công thức độ rọi (6·7).
+1. Vào **Học sách → Máy điện → K25**, chọn **Bản Nhật**, **Cả hai** hoặc **Bản Việt**. App nhớ lựa chọn này cho mọi bài, tìm nhanh và nút Đọc tiếp. Nhập 256 rồi Enter ở bản Nhật. Đang đọc thì đổi bằng **Nhật · Cả hai · Việt** trên thanh công cụ, hoặc phím `1` `2` `3`; vị trí được giữ ở đoạn tương ứng. Biểu tượng mắt xích bật hoặc tắt cuộn đồng bộ. **⋯ → Căn lại hai bản** căn theo sách đang chọn. Bản Việt sẽ chuyển từ trang 252 sang 253 khi cuộn từ cường độ sáng xuống công thức độ rọi (6·7).
 2. Kéo chọn chữ hoặc bấm biểu tượng **Khoanh vùng** để lấy hình hay công thức. Bấm **?** để lưu nhanh, **!** để đánh dấu quan trọng hoặc **Viết ghi chú** để nhập ngay. Có thể mở ghi chú từ cả hai sách. Dấu ở mốc gần nhất cần người học xác nhận. Dùng **Ghép đúng đoạn** rồi khoanh phần tương ứng để chỉnh.
 3. **⋯ → Mở hai PDF bằng Chrome** yêu cầu Chrome mở hai sách ở cặp trang hiển thị. Nếu cần, hỏi Gemini trong Chrome và tự dán phần muốn giữ. Trình soạn giữ văn bản gốc, cho xem công thức LaTeX và nhận ảnh dán. Khi việc sao chép làm mất ký hiệu, hãy dùng ảnh gốc để kiểm tra.
 4. Bấm **Sổ tay**, mở **Hôm qua** hoặc **Buổi trước**. Chọn ghi chú để trở về vùng đã lưu, bấm **Thử giải thích** nếu muốn tự nhớ lại. Sổ tay là cột thứ ba, hai sách vẫn ở nguyên. Kéo hai vạch chia để đổi độ rộng từng cột. Mũi tên **←** ở đầu thanh công cụ đưa bạn về vị trí trước đó.
@@ -18,7 +18,7 @@
 - **Hỏi Gemini** (bôi đen hoặc khoanh vùng rồi bấm, phím `G`): chép câu hỏi soạn sẵn, tạo ghi chú, mở Gemini trong trình duyệt. Tự dán bằng Ctrl+V. App không tự gửi gì. Với vùng khoanh thì chép hình. Quay về bấm **Dán lời giải**.
 - **Đọc tiếp** ở màn Hôm nay mở lại đúng cặp trang vừa đọc.
 - `←` `→` lật trang · `N` ghi chú mới · `S` sổ tay · `K` khoanh vùng · `D` nền tối · Ctrl + lăn chuột hoặc Ctrl `+` `-` `0` để phóng · Ctrl+F tìm chữ · F11 toàn màn hình · Esc đóng. Đang gõ chữ thì phím tắt không chạy.
-- **⋯** có nền sáng, giấy ấm, tối và phóng rộng một bản.
+- **⋯** có nền sáng, giấy ấm và nền tối.
 
 ## Giữ dữ liệu
 
@@ -41,6 +41,7 @@ Sau khi dựng, chạy từng tệp bằng Electron với hồ sơ tạm riêng.
 - **kiem-thu-khoi-dong.cjs** đo lần mở đầu, ba lần tải lại và một lần lỗi đọc dữ liệu. Kiểm tra khả năng thoát khỏi Sổ tay khi tệp hỏng.
 - **kiem-thu-so-tay.cjs** kiểm tra cuộn hai chiều, ảnh vùng, công thức, bảng, khối mã, thẻ K01, các vai nghề nghiệp và nhật ký. Bản xuất nằm tại notebook.json trong thư mục thử.
 - **kiem-thu-tim-on.cjs** kiểm tra tìm nhanh, lịch ôn thẻ và xuất PDF.
+- **kiem-thu-che-do.cjs** kiểm tra đọc một bản, hai bản và việc nhớ lựa chọn.
 - **kiem-thu-khoi-phuc.cjs** nhập bản xuất trên vào hồ sơ khác. Đặt DENKEN_TEST_IMPORT tới đường dẫn đầy đủ của notebook.json. Xem result-khoi-phuc.txt.
 - **kiem-thu-lien-ket.cjs** kiểm tra R06, ranh giới K01/K02 và Sổ lỗi. Việc thiếu sách được giả lập trong hồ sơ thử.
 - **kiem-thu-chrome.cjs** kiểm tra hai URL sách trong một Chrome riêng với hồ sơ tạm. Không đăng nhập hay gửi tin nhắn.

@@ -86,7 +86,7 @@ async function run(w){
  // Màn Hôm nay đếm thẻ từ sổ đã có sẵn.
  await until('document.querySelector("[data-action=on-the]")?.innerText.includes("Ôn 2 thẻ")',15000);await snap("20-hom-nay");
  // Tìm: buổi, công thức, trang, ghi chú, màn.
- assert.match((await tim("k25","Đọc song ngữ K25"))[0],/Đọc song ngữ K25/);await snap("21-tim");
+ assert.match((await tim("k25","Đọc sách K25"))[0],/Đọc sách K25/);await snap("21-tim");
  await phim("Escape");await until('!document.querySelector(".tn-khung")');
  await click("[data-action=tim-nhanh]");await until('!!document.querySelector(".tn-khung")');await phim("Escape");
  assert.match((await tim("kikai vi 253","KIKAI VI trang 253"))[0],/KIKAI VI trang 253/);

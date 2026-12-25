@@ -74,7 +74,7 @@ async function run(w){
  await click('.hs-tab[data-mon="kikai"]');await click('button[title^="K25 "]');
  await until('document.querySelector(".hs-ct-ma")?.textContent==="K25"');
  const firstBook=Date.now();assert.equal(await js('[...document.querySelectorAll(".hs-ct button")].filter(b=>/Mở sách|Đọc tiếp/.test(b.textContent)).length'),0);
- await click(".st-read");log("opened K25",await ready("jp",250));log("First JP text ms",Date.now()-firstBook);await snap("01-JP");
+ await click("[data-mo=dual]");log("opened K25",await ready("jp",250));log("First JP text ms",Date.now()-firstBook);await snap("01-JP");
  assert(!await js('!!document.querySelector(".st-desk [data-action=mentors]")'));
  await action("settings");await snap("15-menu");
  await js('document.activeElement.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
@@ -82,7 +82,7 @@ async function run(w){
  await set("[data-action=page-input]","256");
  await js('document.querySelector("[data-action=page-input]").dispatchEvent(new KeyboardEvent("keydown",{bubbles:true,key:"Enter"}))');
  await ready("jp",256);
- await ready("vi",252);assert(!await js('!!document.querySelector("[data-action=mode-dual]")'));
+ await ready("vi",252);assert.equal(await js('document.querySelector("[data-action=mode-dual]").getAttribute("aria-pressed")'),"true");
  await scroll("jp",256,.371);await until('document.querySelector(".st-foot b")?.innerText.includes("VI 252")');
  await snap("02-JP256-VI252");
  await js('window.__watch=new MutationObserver(()=>{if(document.querySelector(".st-foot b").innerText.includes("VI 253")){window.__syncMs=performance.now()-window.__scrollStart;window.__watch.disconnect()}});window.__watch.observe(document.querySelector(".st-foot b"),{childList:true,subtree:true,characterData:true})');

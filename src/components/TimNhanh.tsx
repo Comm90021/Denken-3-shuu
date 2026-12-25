@@ -118,7 +118,7 @@ export default function TimNhanh() {
     };
     const tim = [...coDinh, ...buoi, ...them].map((m) => ({ m, d: diem(m) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 30).map((x) => x.m);
     const bd = platform.soTay && HOC.buoi.find((b) => gap(b.ma) === s && b.loai === "hoc");
-    const doc: Muc[] = bd ? [{ id: "d:" + bd.ma, loai: "Trong sách", ten: `Đọc song ngữ ${bd.ma}`, phu: `JP ${bd.trangJp[0]}`, tim: "", chay: () => openDesk({ ma: bd.ma, resume: true, dual: true }) }] : [];
+    const doc: Muc[] = bd ? [{ id: "d:" + bd.ma, loai: "Trong sách", ten: `Đọc sách ${bd.ma}`, phu: `JP ${bd.trangJp[0]}`, tim: "", chay: () => openDesk({ ma: bd.ma, resume: true }) }] : [];
     return [...doc, ...trang(s), ...tim];
   }, [q, them]);
   const chon = Math.min(o, Math.max(0, kq.length - 1));

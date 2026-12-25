@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   AlignVerticalJustifyCenter, Archive, ArrowLeft, BookMarked, BookOpen, Check, ChevronDown, ChevronLeft,
-  ChevronRight, Columns2, Ellipsis, Expand, Maximize2, Moon, Sun, ExternalLink, Link2, Minus, Pin, Plus, Scan, Search, StickyNote, X, type LucideIcon,
+  ChevronRight, Ellipsis, Expand, Moon, Sun, ExternalLink, Link2, Minus, Pin, Plus, Scan, Search, StickyNote, X, type LucideIcon,
 } from 'lucide-react';
 import './toolbar.css';
-import { MAU, type Mau } from './tien-ich';
+import { CHE_DO, MAU, type Mau } from './tien-ich';
 import { moTimNhanh } from '../TimNhanh';
 
 type Mode = 'jp' | 'vi' | 'dual';
@@ -266,12 +266,7 @@ export default function Toolbar(p: Props) {
     pageItems.push({ action: 'align', icon: AlignVerticalJustifyCenter, label: 'Căn lại hai bản', run: p.align });
   }
 
-  // Đọc một bản cho rộng là việc thỉnh thoảng mới cần, nên không chiếm chỗ trên thanh.
-  const viewItems: MenuItem[] = ([['jp', 'Phóng rộng bản Nhật'], ['vi', 'Phóng rộng bản Việt']] as const).map(([id, label]) => ({
-    action: `mode-${id}`, icon: Maximize2, label, run: () => p.setMode(p.mode === id ? 'dual' : id), checked: p.mode === id,
-  }));
-
-  viewItems.push({ action: 'fullscreen', icon: Expand, label: 'Toàn màn hình', run: p.fullscreen, hint: 'F11' });
+  const viewItems: MenuItem[] = [{ action: 'fullscreen', icon: Expand, label: 'Toàn màn hình', run: p.fullscreen, hint: 'F11' }];
   const lightItems: MenuItem[] = MAU.map(({ id, ten }) => ({
     action: `mau-${id}`, icon: id === 'toi' ? Moon : Sun, label: ten, run: () => p.setMau(id), checked: p.mau === id,
     hint: id === 'toi' ? 'D' : undefined,
@@ -315,15 +310,16 @@ export default function Toolbar(p: Props) {
         <div className="stt-mid">
           <PageNav key={p.active} lang={p.active} page={page} total={p.total} go={p.go} showLang={dual} />
 
-          {!dual && (
-            <button
-              type="button" className="stt-btn stt-notes" data-action="mode-dual"
-              title="Xem lại hai bản cạnh nhau" onClick={() => p.setMode('dual')}
-            >
-              <Columns2 size={16} strokeWidth={1.8} aria-hidden="true" />
-              <span className="stt-label">Song ngữ</span>
-            </button>
-          )}
+          <div className="stt-che-do" role="group" aria-label="Bản sách đang đọc">
+            {CHE_DO.map(({ id, ten, mo }, i) => (
+              <button
+                key={id} type="button" className="stt-btn" data-action={`mode-${id}`} aria-pressed={p.mode === id}
+                title={`${mo} (phím ${i + 1})`} onClick={() => p.setMode(id)}
+              >
+                {ten}
+              </button>
+            ))}
+          </div>
 
           <span className="stt-sep" aria-hidden="true" />
 

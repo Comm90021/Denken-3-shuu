@@ -5,7 +5,7 @@ import {platform} from "../../platform";
 import type {Store} from "../../state/useStore";
 const Reader=lazy(()=>import("./Reader"));
 export type Panel="notes"|"mentors"|"lesson"|"toc"|"backup"|"review"|"cards"|"";
-export type Start={ma?:string;lang?:"jp"|"vi";page?:number;book?:string;panel?:Panel;errorId?:string;noteId?:string;y?:number;dual?:boolean;resume?:boolean};
+export type Start={ma?:string;lang?:"jp"|"vi";page?:number;book?:string;panel?:Panel;errorId?:string;noteId?:string;y?:number;dual?:boolean;/** Bỏ trống thì theo lựa chọn đã nhớ. */mode?:"jp"|"vi"|"dual";resume?:boolean};
 export function openDesk(start:Start={}){
   window.dispatchEvent(new CustomEvent("denken:so-tay",{detail:start}));
 }
